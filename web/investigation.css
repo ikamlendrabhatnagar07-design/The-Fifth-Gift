@@ -1,0 +1,158 @@
+
+/* THE FIFTH GIFT - Interactive Investigation */
+
+#investigation-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+body.exploring-cabin article {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+body.exploring-cabin #character-stage {
+    display: none;
+}
+
+body.exploring-cabin .painting {
+    width: 100%;
+    height: 100%;
+}
+
+body.exploring-cabin .painting:after {
+    background: linear-gradient(
+        0deg,
+        #080b10a0,
+        transparent 30%,
+        transparent 75%,
+        #080b1070
+    );
+}
+
+body.exploring-cabin header,
+body.exploring-cabin footer {
+    position: relative;
+    z-index: 10;
+}
+
+/* Interactive markers */
+
+.cabin-hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid #f6d297;
+    background: #17130dcc;
+    color: #ffe3b2;
+    font-size: 22px;
+    display: grid;
+    place-items: center;
+    pointer-events: auto;
+    cursor: pointer;
+    box-shadow: 0 0 18px #e8b96c80;
+    animation: hotspot-pulse 2.5s infinite;
+    transition: background 0.2s, scale 0.2s;
+}
+
+.cabin-hotspot:hover {
+    background: #f6d297;
+    color: #21180f;
+    scale: 1.2;
+    animation: none;
+}
+
+@keyframes hotspot-pulse {
+    0%, 100% {
+        box-shadow: 0 0 8px #e8b96c50;
+    }
+    50% {
+        box-shadow: 0 0 24px #e8b96cb0;
+    }
+}
+
+/* Exploration control */
+
+#explore-cabin {
+    border: 1px solid #d8b77b;
+    color: #f6d297;
+    background: #241b14dd;
+    letter-spacing: 0.5px;
+}
+
+#explore-cabin:hover {
+    background: #59432a;
+}
+
+/* Object inspection panel */
+
+#inspection-panel {
+    width: min(460px, 90vw);
+    padding: 35px;
+    border: 1px solid #a88b5c;
+    border-radius: 12px;
+    background: linear-gradient(
+        145deg,
+        #29221c,
+        #121719
+    );
+    color: #f7e7cd;
+    box-shadow: 0 25px 100px #000a;
+}
+
+#inspection-panel::backdrop {
+    background: #08090bb0;
+    backdrop-filter: blur(7px);
+}
+
+.inspection-label {
+    color: #d4ae72;
+    font-size: 10px;
+    letter-spacing: 4px;
+    margin-bottom: 20px;
+}
+
+#object-name {
+    font-family: Georgia, serif;
+    font-weight: 400;
+    font-size: 36px;
+    margin: 0 0 20px;
+}
+
+#object-description {
+    font-family: Georgia, serif;
+    font-size: 19px;
+    line-height: 1.7;
+    color: #d9cbb8;
+}
+
+#discovery-count {
+    margin: 25px 0;
+    font-size: 12px;
+    color: #c2a779;
+    letter-spacing: 1px;
+}
+
+#close-inspection {
+    width: 100%;
+    padding: 14px;
+    background: #d6b37c;
+    color: #21180f;
+    border: none;
+}
+
+#close-inspection:hover {
+    background: #ffe2ae;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cabin-hotspot {
+        animation: none;
+    }
+}

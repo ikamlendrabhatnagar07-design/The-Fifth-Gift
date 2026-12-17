@@ -74,3 +74,91 @@ body.memory .eyebrow{color:#ffdbad}
  nav{gap:6px}
  h1{font-size:clamp(38px,9vw,62px)}
 }
+
+/* Cinematic character system */
+
+body.inside-cabin .painting {
+    width: 100%;
+}
+
+body.inside-cabin #snow {
+    display: none;
+}
+
+body.inside-cabin .painting:after {
+    background: linear-gradient(
+        90deg,
+        #091e29f5,
+        #091e29b0 35%,
+        transparent 85%
+    );
+}
+
+#character-stage {
+    position: absolute;
+    right: 5%;
+    bottom: 8%;
+    width: 43%;
+    height: 76%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+    z-index: -1;
+}
+
+#character-portrait {
+    width: 100%;
+    height: 100%;
+    background-repeat: no-repeat;
+    background-size: 200% 200%;
+    background-position: 0% 0%;
+    border-radius: 12px;
+}
+
+#character-portrait.tense {
+    background-position: 0% 100%;
+}
+
+#character-portrait.speaking {
+    animation: talk-calm 0.32s steps(1) infinite;
+}
+
+#character-portrait.tense.speaking {
+    animation: talk-tense 0.32s steps(1) infinite;
+}
+
+#character-name {
+    padding: 12px 28px;
+    background: #091e29dd;
+    color: #f6d297;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    border-radius: 5px;
+}
+
+@keyframes talk-calm {
+    0%, 100% { background-position: 0% 0%; }
+    50% { background-position: 100% 0%; }
+}
+
+@keyframes talk-tense {
+    0%, 100% { background-position: 0% 100%; }
+    50% { background-position: 100% 100%; }
+}
+
+@media (max-width: 720px) {
+    #character-stage {
+        top: 90px;
+        right: 5%;
+        width: 50%;
+        height: 28vh;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #character-portrait.speaking {
+        animation: none;
+    }
+}
