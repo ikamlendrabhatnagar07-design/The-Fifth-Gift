@@ -40,7 +40,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
 
     const markers = [];
 
-    for(const npc of characters.filter(n=>n.position)) {
+    for(const npc of characters.filter(n=>n.position && n.id !== 'kabir')) {
         const canvas = document.createElement('canvas');
         canvas.width = 512;
         canvas.height = 128;
@@ -101,7 +101,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
 
     function show(text, audio, instruction) {
         panel.innerHTML = `
-            ${speaker.image ? `<img src="${speaker.image}"
+            ${speaker.image && !cast.characters[speaker.id] ? `<img src="${speaker.image}"
                 style="height:150px;max-width:90%;
                 object-fit:contain;border-radius:5px">` : ''}
             <p style="letter-spacing:5px;color:#d5b58b">
@@ -113,7 +113,21 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
             <small>${instruction}</small>
         `;
 
+        if(speaker?.id === 'kabir') {
+            cast.playKabir('Idle Talking');
+        }
+
         playAudio(audio);
+
+        if(speaker?.id === 'kabir' && voice) {
+            voice.addEventListener('ended', () => {
+                if(active && speaker?.id === 'kabir') {
+                    cast.playKabir('Anrico Standing 11');
+                }
+            }, {once:true});
+        } else if(speaker?.id === 'kabir') {
+            cast.playKabir('Anrico Standing 11');
+        }
     }
 
     function begin(npc) {
@@ -150,6 +164,10 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
 
         if(speaker?.id === 'dev') {
             cast.playDev('Standing 02');
+        }
+
+        if(speaker?.id === 'kabir') {
+            cast.playKabir('Anrico Standing 11');
         }
 
         if(collect && speaker) {
@@ -241,3 +259,6 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
         }
     };
 }
+
+
+

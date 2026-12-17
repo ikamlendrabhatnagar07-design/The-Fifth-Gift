@@ -1,4 +1,6 @@
-﻿import { createInvestigation } from './investigation.js';
+﻿import { createFracturedMemory } from './fractured-memory.js';
+import { createPsychology } from './psychology.js';
+import { createInvestigation } from './investigation.js';
 import { createJournal } from './journal.js';
 import { createGiftInteraction } from './gift-interaction.js';
 import { createStoryEngine } from './story-engine.js';
@@ -89,7 +91,7 @@ installRoomCapture(renderer,scene,camera,rooms,playerColliders);
 installOutdoorCapture(renderer,scene,camera,exterior,playerColliders);
 const sound = createSound(camera, scene);
 const footprints = createFootprints(scene, camera);
-const cast = createCharacters(scene, camera);
+const cast = createCharacters(scene, camera, playerColliders);
 installCabinCapture(renderer,scene,camera);
 
 const menu = document.querySelector('#start-screen');
@@ -101,8 +103,10 @@ const opening = createOpening();
 const storyEngine = createStoryEngine();
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine);
-const journal = createJournal(player, storyEngine, () => !investigation.active);
+const journal = createJournal(player, storyEngine, () => !investigation.active && !fracturedMemory.active);
 const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene);
+const psychology = createPsychology(scene, renderer, player, storyEngine);
+const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
 
 start.addEventListener('click', () => {
     if (!opening.played) {
@@ -153,12 +157,14 @@ renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - previous) / 1000, 0.05);
     previous = now;
 
-    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active) player.update(dt);
+    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active) player.update(dt);
     dialogue.update();
     giftInteraction.update();
     investigation.update();
+    psychology.update(dt);
+    fracturedMemory.update(dt);
     footprints.update();
-    cast.update(dt);
+    cast.update(dt, dialogue.active || giftInteraction.active || journal.active || investigation.active || fracturedMemory.active || !player.controls.isLocked);
     rooms.update(dt);
     exterior.update(dt);
     details.update(dt, now);
@@ -172,6 +178,9 @@ renderer.setAnimationLoop((now) => {
 
     renderer.render(scene, camera);
 });
+
+
+
 
 
 

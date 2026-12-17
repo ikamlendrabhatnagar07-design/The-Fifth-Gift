@@ -6,7 +6,10 @@
         { id: 'gift', text: 'Find the fifth gift near the Christmas tree' },
         { id: 'scarf', text: 'Inspect the burgundy scarf' },
         { id: 'memory', text: 'Remember Tara' },
-        { id: 'investigation', text: 'Investigate Tara\'s disappearance' }
+        { id: 'investigation', text: 'Investigate Tara\'s disappearance' },
+        { id: 'fractured', text: 'Something feels wrong. Explore the cabin.' },
+        { id: 'truth', text: 'Remember what happened that night' },
+        { id: 'ending', text: 'Face the truth' }
     ];
 
     let current = 0;
@@ -47,3 +50,4 @@
         }
     };
 }
+

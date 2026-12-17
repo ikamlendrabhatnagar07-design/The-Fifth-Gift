@@ -7,3 +7,7 @@ Thumbs.db
 *.pem
 *.zip
 node_modules/
+
+# Generated builds and local backups
+dist/
+*.bak

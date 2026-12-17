@@ -1,12 +1,49 @@
-import * as THREE from 'three';
+﻿import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import devFile from './characters/dev-animated.glb?url';
 
-export function createCharacters(scene, camera) {
+import kabirFile from './characters/kabir-animated.glb?url';
+
+export function createCharacters(scene, camera, colliders = []) {
     const loader = new GLTFLoader();
     const mixers = [];
     const characters = {};
     const devActions = {};
+    const kabirActions = {};
+    let kabirCurrentAction = null;
+    let kabirSeated = false;
+    const kabirHome = new THREE.Vector3(-3.8, 0.02, 0.45);
+    let kabirRoamTimer = 15;
+    let kabirTarget = null;
+    let kabirReturning = false;
+
+    function kabirCanStand(pos) {
+        const body = new THREE.Box3(
+            new THREE.Vector3(
+                pos.x - 0.28, pos.y + 0.08, pos.z - 0.28
+            ),
+            new THREE.Vector3(
+                pos.x + 0.28, pos.y + 1.75, pos.z + 0.28
+            )
+        );
+
+        return !colliders.some(c => c.intersectsBox(body));
+    }
+
+    function kabirPathClear(from, to) {
+        const steps = Math.max(
+            1, Math.ceil(from.distanceTo(to) / 0.1)
+        );
+
+        for (let i = 1; i <= steps; i++) {
+            const point = from.clone().lerp(to, i / steps);
+
+            if (!kabirCanStand(point)) return false;
+        }
+
+        return true;
+    }
+
     let currentAction = null;
 
     loader.load(devFile, (gltf) => {
@@ -77,8 +114,96 @@ export function createCharacters(scene, camera) {
         console.error('Dev loading failed:', error);
     });
 
+    loader.load(kabirFile, (gltf) => {
+        const model = gltf.scene;
+        const group = new THREE.Group();
+
+        model.updateMatrixWorld(true);
+
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+
+        model.scale.multiplyScalar(1.83 / size.y);
+        model.updateMatrixWorld(true);
+
+        bounds.setFromObject(model);
+        const center = bounds.getCenter(new THREE.Vector3());
+
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= bounds.min.y;
+
+        model.traverse(obj => {
+            if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+            }
+        });
+
+        group.add(model);
+        group.name = 'Kabir';
+
+        group.position.set(-3.8, 0.02, 0.45);
+        group.rotation.y = Math.PI / 6;
+
+        scene.add(group);
+        characters.kabir = group;
+
+        console.log('Kabir loaded successfully');
+        console.log('Kabir animations:',
+            gltf.animations.map(a => a.name));
+
+        if (gltf.animations.length) {
+            const mixer = new THREE.AnimationMixer(model);
+
+            const idle = gltf.animations.find(a =>
+                /standing|stand/i.test(a.name)
+            ) || gltf.animations.find(a =>
+                /idle/i.test(a.name) &&
+                !/sit|talk/i.test(a.name)
+            );
+
+            gltf.animations.forEach(clip => {
+                kabirActions[clip.name] = mixer.clipAction(clip);
+            });
+
+            kabirCurrentAction =
+                kabirActions['Anrico Standing 11'];
+
+            if (kabirCurrentAction) {
+                kabirCurrentAction.play();
+            }
+
+            mixers.push(mixer);
+        }
+
+    }, undefined, error => {
+        console.error('Kabir loading failed:', error);
+    });
+
     return {
         characters,
+
+        playKabir(name) {
+            if (kabirSeated) {
+                if (name === 'Idle Talking')
+                    name = 'Sitting Talking';
+
+                if (name === 'Anrico Standing 11')
+                    name = 'Sitting Idle 02';
+            }
+            const next = kabirActions[name];
+
+            if (!next || next === kabirCurrentAction) return;
+
+            next.reset().setEffectiveWeight(1).play();
+
+            if (kabirCurrentAction) {
+                kabirCurrentAction.crossFadeTo(next, 0.4, false);
+            }
+
+            kabirCurrentAction = next;
+        },
 
         playDev(name) {
             const next = devActions[name];
@@ -93,8 +218,184 @@ export function createCharacters(scene, camera) {
 
             currentAction = next;
         },
-        update(dt) {
+        update(dt, movementPaused = false) {
             mixers.forEach(mixer => mixer.update(dt));
+            const kabir = characters.kabir;
+                        // KABIR_AUTOMATIC_BEHAVIOR
+            if (kabir && camera) {
+
+                const seat = new THREE.Vector3(
+                    -4.08, 0.02, 1.26
+                );
+
+                const approach = new THREE.Vector3(
+                    -3.8, 0.02, 0.45
+                );
+
+                const dx = camera.position.x - kabir.position.x;
+                const dz = camera.position.z - kabir.position.z;
+
+                const playerNear =
+                    Math.hypot(dx, dz) < 2.5 &&
+                    Math.abs(camera.position.y -
+                        kabir.position.y) < 2.5;
+
+                const paused = movementPaused || playerNear;
+
+                if (kabirSeated) {
+
+                    kabir.rotation.y = Math.PI / 2;
+
+                    if (!paused) {
+                        kabirRoamTimer -= dt;
+
+                        if (kabirRoamTimer <= 0 &&
+                            kabirCanStand(approach)) {
+
+                            kabirSeated = false;
+                            kabir.position.copy(approach);
+
+                            this.playKabir('Anrico Standing 11');
+
+                            kabirTarget = null;
+                            kabirReturning = false;
+                            kabirRoamTimer = 15;
+                        }
+                    }
+
+                } else if (paused) {
+
+                    if (kabirCurrentAction ===
+                        kabirActions['Walk Formal']) {
+                        this.playKabir('Anrico Standing 11');
+                    }
+
+                    if (playerNear) {
+                        const angle = Math.atan2(dx, dz);
+
+                        const diff = Math.atan2(
+                            Math.sin(angle - kabir.rotation.y),
+                            Math.cos(angle - kabir.rotation.y)
+                        );
+
+                        kabir.rotation.y += diff *
+                            (1 - Math.exp(-3 * dt));
+                    }
+
+                } else {
+
+                    kabirRoamTimer -= dt;
+
+                    if (!kabirTarget && kabirRoamTimer <= 0) {
+
+                        if (kabirReturning) {
+
+                            if (kabirPathClear(
+                                kabir.position, approach
+                            )) {
+                                kabirTarget = approach.clone();
+                            }
+
+                        } else {
+
+                            for (let i = 0; i < 20; i++) {
+
+                                const angle = Math.random() *
+                                    Math.PI * 2;
+
+                                const radius = 0.8 +
+                                    Math.random() * 1.2;
+
+                                const target = kabirHome.clone();
+
+                                target.x += Math.cos(angle) * radius;
+                                target.z += Math.sin(angle) * radius;
+
+                                if (kabirPathClear(
+                                    kabir.position, target
+                                )) {
+                                    kabirTarget = target;
+                                    break;
+                                }
+                            }
+                        }
+
+                        kabirRoamTimer = 5;
+                    }
+
+                    if (kabirTarget) {
+
+                        const direction = kabirTarget.clone()
+                            .sub(kabir.position);
+
+                        direction.y = 0;
+
+                        const distance = direction.length();
+
+                        if (distance < 0.05) {
+
+                            kabirTarget = null;
+
+                            if (kabirReturning) {
+
+                                kabirSeated = true;
+                                kabir.position.copy(seat);
+                                kabir.rotation.y = Math.PI / 2;
+
+                                this.playKabir('Sitting Idle 02');
+
+                                kabirRoamTimer =
+                                    30 + Math.random() * 15;
+
+                            } else {
+
+                                kabirReturning = true;
+
+                                this.playKabir('Anrico Standing 11');
+
+                                kabirRoamTimer =
+                                    15 + Math.random() * 10;
+                            }
+
+                        } else {
+
+                            direction.normalize();
+
+                            const next = kabir.position.clone()
+                                .addScaledVector(
+                                    direction,
+                                    Math.min(0.8 * dt, distance)
+                                );
+
+                            if (kabirCanStand(next)) {
+
+                                const angle = Math.atan2(
+                                    direction.x, direction.z
+                                );
+
+                                const diff = Math.atan2(
+                                    Math.sin(angle - kabir.rotation.y),
+                                    Math.cos(angle - kabir.rotation.y)
+                                );
+
+                                kabir.rotation.y += diff *
+                                    (1 - Math.exp(-6 * dt));
+
+                                kabir.position.copy(next);
+
+                                this.playKabir('Walk Formal');
+
+                            } else {
+
+                                kabirTarget = null;
+                                kabirRoamTimer = 5;
+
+                                this.playKabir('Anrico Standing 11');
+                            }
+                        }
+                    }
+                }
+            }
 
             const dev = characters.dev;
 
@@ -120,3 +421,12 @@ export function createCharacters(scene, camera) {
         }
     };
 }
+
+
+
+
+
+
+
+
+

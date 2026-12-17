@@ -75,7 +75,7 @@
 
         e.preventDefault();
         if(e.repeat) return;
-        if(story.stage !== 'investigation') return; if(!active && !canOpen()) return;
+        if(!['investigation','fractured','truth'].includes(story.stage)) return; if(!active && !canOpen()) return;
 
         active = !active;
         panel.hidden = !active;
@@ -92,4 +92,5 @@
         get active() { return active; }
     };
 }
+
 
