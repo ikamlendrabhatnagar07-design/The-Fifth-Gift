@@ -16,7 +16,7 @@ window.GIFT_STORY = {
     childhood: {
       // NEHA-1: change only the words inside the double quotes on the text line.
       when: "CHILDHOOD  /  MEMORY", title: "One scarf, two friends",
-      text: "Tara and I share a burgundy scarf on the walk to school.",
+      text: "Tara wraps one end of the burgundy scarf around my neck and keeps the other for herself. 'Now you can't leave me behind,' she laughs. We walk home through the winter fog, neither of us knowing how precious this ordinary afternoon would become.",
       gain: "scarf", image: "assets/scarf.svg",
       // Optional. Leave voice empty until the MP3 is in the assets folder.
       voice: "",
