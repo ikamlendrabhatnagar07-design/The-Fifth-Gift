@@ -1,4 +1,4 @@
-﻿export function createJournal(player, story) {
+﻿export function createJournal(player, story, canOpen = () => true) {
     let active = false;
 
     const clues = [
@@ -75,7 +75,7 @@
 
         e.preventDefault();
         if(e.repeat) return;
-        if(story.stage !== 'investigation') return;
+        if(story.stage !== 'investigation') return; if(!active && !canOpen()) return;
 
         active = !active;
         panel.hidden = !active;
@@ -92,3 +92,4 @@
         get active() { return active; }
     };
 }
+
