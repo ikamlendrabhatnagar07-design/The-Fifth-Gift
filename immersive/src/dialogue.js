@@ -88,7 +88,7 @@ import ishaWarmVoice from '../../web/assets/isha-warm.m4a?url';
         active = false;
         panel.hidden = true;
         if (speaker === 'isha') {
-            cast.playIsha('Anrico Standing 11');
+            cast.playIsha('Sitting Idle 02');
         } else {
             cast.playDev('Standing 02');
         }
@@ -130,7 +130,7 @@ import ishaWarmVoice from '../../web/assets/isha-warm.m4a?url';
         panel.hidden = false;
 
         if (speaker === 'isha') {
-            cast.playIsha('Idle Talking');
+            cast.playIsha('Sitting Talking');
 
             if (investigatingIsha) {
                 stopVoice();

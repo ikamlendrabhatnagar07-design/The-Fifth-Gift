@@ -110,8 +110,8 @@ export function createCharacters(scene, camera) {
 
         group.add(model);
         group.name = 'Isha';
-        group.position.set(-1.5, 0.02, -3.3);
-        group.rotation.y = Math.PI / 6;
+        group.position.set(-0.90, 0.38, -2.38);
+        group.rotation.y = Math.PI;
 
         scene.add(group);
         characters.isha = group;
@@ -122,7 +122,7 @@ export function createCharacters(scene, camera) {
             ishaActions[clip.name] = mixer.clipAction(clip);
         });
 
-        currentIshaAction = ishaActions['Anrico Standing 11'];
+        currentIshaAction = ishaActions['Sitting Idle 02'];
 
         if (currentIshaAction) {
             currentIshaAction.play();
@@ -169,29 +169,6 @@ export function createCharacters(scene, camera) {
 
         update(dt) {
             mixers.forEach(mixer => mixer.update(dt));
-
-            const isha = characters.isha;
-
-            if (isha && camera) {
-                const dx = camera.position.x - isha.position.x;
-                const dz = camera.position.z - isha.position.z;
-                const distance = Math.hypot(dx, dz);
-
-                if (distance < 2.5 &&
-                    Math.abs(camera.position.y - isha.position.y) < 2.5) {
-
-                    const target = Math.atan2(dx, dz);
-
-                    const difference = Math.atan2(
-                        Math.sin(target - isha.rotation.y),
-                        Math.cos(target - isha.rotation.y)
-                    );
-
-                    isha.rotation.y += difference *
-                        (1 - Math.exp(-3 * dt));
-                }
-            }
-
 
             const dev = characters.dev;
 
