@@ -171,7 +171,7 @@ export function createCharacters(scene, camera, colliders = []) {
             });
 
             kabirCurrentAction =
-                kabirActions['Anrico Standing 11'];
+                kabirActions['Standing 02'];
 
             if (kabirCurrentAction) {
                 kabirCurrentAction.play();
@@ -243,11 +243,12 @@ export function createCharacters(scene, camera, colliders = []) {
         characters,
 
         playKabir(name) {
+            if (name === 'Anrico Standing 11') name = 'Standing 02';
             if (kabirSeated) {
                 if (name === 'Idle Talking')
                     name = 'Sitting Talking';
 
-                if (name === 'Anrico Standing 11')
+                if (name === 'Standing 02')
                     name = 'Sitting Idle 02';
             }
             const next = kabirActions[name];
@@ -327,7 +328,7 @@ export function createCharacters(scene, camera, colliders = []) {
                             kabirSeated = false;
                             kabir.position.copy(approach);
 
-                            this.playKabir('Anrico Standing 11');
+                            this.playKabir('Standing 02');
 
                             kabirTarget = null;
                             kabirReturning = false;
@@ -339,7 +340,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
                     if (kabirCurrentAction ===
                         kabirActions['Walk Formal']) {
-                        this.playKabir('Anrico Standing 11');
+                        this.playKabir('Standing 02');
                     }
 
                     if (playerNear) {
@@ -423,7 +424,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
                                 kabirReturning = true;
 
-                                this.playKabir('Anrico Standing 11');
+                                this.playKabir('Standing 02');
 
                                 kabirRoamTimer =
                                     15 + Math.random() * 10;
@@ -462,7 +463,7 @@ export function createCharacters(scene, camera, colliders = []) {
                                 kabirTarget = null;
                                 kabirRoamTimer = 5;
 
-                                this.playKabir('Anrico Standing 11');
+                                this.playKabir('Standing 02');
                             }
                         }
                     }
