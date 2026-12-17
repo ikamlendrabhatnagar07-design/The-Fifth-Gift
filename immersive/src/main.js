@@ -1,4 +1,5 @@
-﻿import { createStoryEngine } from './story-engine.js';
+﻿import { createGiftInteraction } from './gift-interaction.js';
+import { createStoryEngine } from './story-engine.js';
 import { createDialogue } from './dialogue.js';
 import { createCharacters } from './characters.js';
 import { createOpening } from './opening.js';
@@ -97,6 +98,7 @@ const objective = document.querySelector('#objective');
 const opening = createOpening();
 const storyEngine = createStoryEngine();
 const dialogue = createDialogue(camera, player, cast, storyEngine);
+const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine);
 
 start.addEventListener('click', () => {
     if (!opening.played) {
@@ -147,8 +149,9 @@ renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - previous) / 1000, 0.05);
     previous = now;
 
-    if (!dialogue.active) player.update(dt);
+    if (!dialogue.active && !giftInteraction.active) player.update(dt);
     dialogue.update();
+    giftInteraction.update();
     footprints.update();
     cast.update(dt);
     rooms.update(dt);
@@ -164,4 +167,5 @@ renderer.setAnimationLoop((now) => {
 
     renderer.render(scene, camera);
 });
+
 

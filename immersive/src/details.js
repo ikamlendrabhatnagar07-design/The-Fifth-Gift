@@ -1,4 +1,4 @@
-import { LAYOUT } from './layout-config.js';
+﻿import { LAYOUT } from './layout-config.js';
 import * as THREE from 'three';
 
 export function addDetails(scene) {
@@ -223,7 +223,11 @@ export function addDetails(scene) {
         const x=tx+Math.sin(a)*.86;
         const z=tz+Math.cos(a)*.94;
         const h=.23+(i%3)*.065;
-        box(.35,h,.36,x,h/2,z,ornaments[i%3],true);
+        const gift = box(.35,h,.36,x,h/2,z,i===4 ? mat(0x641b35) : ornaments[i%3],true);
+        if(i===4){
+            gift.name = 'FifthGift';
+            gift.userData.storyItem = 'fifth-gift';
+        }
         box(.055,h+.01,.37,x,h/2,z,gold);
         box(.36,h+.012,.055,x,h/2,z,gold);
     }
@@ -275,3 +279,4 @@ export function addDetails(scene) {
 
     return {colliders,update};
 }
+
