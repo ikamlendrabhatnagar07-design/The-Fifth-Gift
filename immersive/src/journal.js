@@ -18,14 +18,17 @@
     panel.style.cssText = `
         position:fixed;
         inset:0;
-        background:rgba(8,7,6,.94);
+        background:rgba(8,7,6,.82);
+        backdrop-filter:blur(7px);
         color:#e8d8bd;
         z-index:250;
-        display:flex;
+        display:none;
         align-items:center;
         justify-content:center;
         font-family:Georgia,serif;
         pointer-events:none;
+        padding:20px;
+        box-sizing:border-box;
     `;
 
     document.body.appendChild(panel);
@@ -35,37 +38,199 @@
             c => story.hasEvidence(c[0])
         ).length;
 
+        const notes = [
+            "Tara's scarf. I remember how we used to share it. Why was it inside my gift?",
+            "Isha found our childhood photograph. Looking at it feels like remembering another life.",
+            "Dev says he last saw Tara before dinner. Something about his account bothers me.",
+            "Kabir recognised the photograph. Why did he look so uncomfortable?"
+        ];
+
         panel.innerHTML = `
-            <div style="width:min(650px,85vw);
-                padding:32px;border:1px solid #80694b;
-                background:#211b15;border-radius:8px">
-                <small style="letter-spacing:5px">
-                    THE FIFTH GIFT
-                </small>
-                <h1>Investigation Journal</h1>
-                <p>Christmas Eve | Shimla</p>
-                <hr style="opacity:.25">
-                ${clues.map(([id,title,description],i)=>{
-                    const found=story.hasEvidence(id);
-                    return `
-                        <div style="padding:15px 0;
-                            border-bottom:1px solid #45382b;
-                            opacity:${found?1:.45}">
-                            <strong>
-                                0${i+1}. ${found?title:'Undiscovered evidence'}
-                            </strong>
-                            <p style="font-size:14px">
-                                ${found?description:'Not yet discovered'}
-                            </p>
-                            <small style="color:${found?'#a6bd91':'#998775'}">
-                                ${found?'COLLECTED':'LOCKED'}
-                            </small>
+            <style>
+                .avani-book {
+                    display:flex;
+                    width:min(940px,94vw);
+                    max-height:88dvh;
+                    padding:12px;
+                    box-sizing:border-box;
+                    background:linear-gradient(135deg,#503122,#28180f);
+                    border:2px solid #79543b;
+                    border-radius:14px 10px 10px 14px;
+                    box-shadow:0 25px 90px #000b;
+                    animation:bookOpen .4s ease-out;
+                    overflow:auto;
+                }
+
+                .avani-page {
+                    flex:1;
+                    min-width:0;
+                    min-height:460px;
+                    padding:32px 28px;
+                    box-sizing:border-box;
+                    color:#493526;
+                    font-family:'Bradley Hand','Segoe Print',
+                        'Comic Sans MS',cursive;
+                    font-size:17px;
+                    line-height:30px;
+                    background-color:#ecdfbf;
+                    background-image:
+                        repeating-linear-gradient(
+                            transparent 0px,
+                            transparent 29px,
+                            #ac94743b 29px,
+                            #ac94743b 30px
+                        );
+                    background-position:0 12px;
+                    position:relative;
+                }
+
+                .avani-left {
+                    border-radius:5px 0 0 5px;
+                    box-shadow:inset -20px 0 25px -20px #5d422c;
+                }
+
+                .avani-right {
+                    border-radius:0 5px 5px 0;
+                    box-shadow:inset 20px 0 25px -20px #5d422c;
+                }
+
+                .avani-note {
+                    margin:15px 0;
+                    font-size:16px;
+                    line-height:30px;
+                }
+
+                .avani-date {
+                    font-size:14px;
+                    color:#82664a;
+                    text-align:right;
+                }
+
+                .avani-heading {
+                    font-size:28px;
+                    line-height:36px;
+                    margin:20px 0;
+                    color:#503526;
+                }
+
+                @keyframes bookOpen {
+                    from {
+                        opacity:0;
+                        transform:scale(.94) translateY(25px);
+                    }
+                    to {
+                        opacity:1;
+                        transform:scale(1) translateY(0);
+                    }
+                }
+
+                @media(max-width:650px) {
+                    .avani-book {
+                        flex-direction:column;
+                    }
+                    .avani-page {
+                        min-height:360px;
+                    }
+                }
+            </style>
+
+            <div class="avani-book">
+                <div class="avani-page avani-left">
+                    <div class="avani-date">
+                        24 December, Shimla
+                    </div>
+
+                    <div class="avani-heading">
+                        Avani's Journal
+                    </div>
+
+                    <div style="margin-top:30px">
+                        It's been a year, Tara.
+                        <br><br>
+                        Everyone keeps telling me that
+                        coming back here will help.
+                        <br><br>
+                        I wish I could remember why
+                        I was so afraid to return.
+                        <br><br>
+                        Somehow, this cabin feels more
+                        familiar than it should.
+                    </div>
+
+                    <div style="
+                        color:#8b3838;
+                        transform:rotate(-3deg);
+                        margin-top:24px;
+                    ">
+                        What am I forgetting?
+                    </div>
+
+                    <div style="
+                        text-align:center;
+                        font-size:12px;
+                        margin-top:30px;
+                    ">01</div>
+                </div>
+
+                <div class="avani-page avani-right">
+                    <div class="avani-date">
+                        Christmas Eve
+                    </div>
+
+                    <div class="avani-heading">
+                        Things I found...
+                    </div>
+
+                    ${clues.map(([id,title],i)=>{
+                        if (!story.hasEvidence(id)) return '';
+
+                        return `
+                            <div class="avani-note">
+                                <span style="color:#62704a">✓</span>
+                                <span style="
+                                    text-decoration:underline;
+                                    text-underline-offset:4px;
+                                ">${title}</span>
+                                <div>${notes[i]}</div>
+                            </div>
+                        `;
+                    }).join('')}
+
+                    ${count === 0 ? `
+                        <div style="opacity:.6">
+                            Nothing makes sense yet.
+                            I need to start asking questions.
                         </div>
-                    `;
-                }).join('')}
-                <p>Evidence collected: ${count}/${clues.length}</p>
-                <small>TAB TO CLOSE</small>
+                    ` : ''}
+
+                    <div style="
+                        margin-top:24px;
+                        color:#8b3838;
+                        font-size:15px;
+                    ">
+                        ${count === clues.length
+                            ? 'There must be something I missed.'
+                            : 'Keep looking...'}
+                    </div>
+
+                    <div style="
+                        text-align:center;
+                        font-size:12px;
+                        margin-top:25px;
+                    ">02</div>
+                </div>
             </div>
+
+            <div style="
+                position:fixed;
+                bottom:12px;
+                left:0;
+                right:0;
+                text-align:center;
+                font:11px Georgia,serif;
+                letter-spacing:3px;
+                color:#c7b99d;
+            ">TAB · CLOSE JOURNAL</div>
         `;
     }
 
@@ -79,6 +244,7 @@
 
         active = !active;
         panel.hidden = !active;
+        panel.style.display = active ? 'flex' : 'none';
 
         if(active) render();
     });
