@@ -44,14 +44,7 @@ export function buildCabin(scene) {
         return mesh;
     }
 
-    // Wooden floorboards
-    for (let i = 0; i < 40; i++) {
-        box(
-            0.295, 0.15, 14,
-            -5.85 + i * 0.3, -0.075, 0,
-            floorWood
-        );
-    }
+    // Ground floor built by floors.js.
 
     // Horizontal timber walls
     for (let i = 0; i < 12; i++) {
@@ -102,7 +95,7 @@ export function buildCabin(scene) {
     scene.add(ambient);
 
     const ceilingLight = new THREE.PointLight(
-        0xffd5a0, 45, 18, 2
+        0xffd5a0, 25, 18, 2
     );
 
     ceilingLight.position.set(0, 3.3, 1);
@@ -120,98 +113,7 @@ export function buildCabin(scene) {
     // Removed staircase window light
 
     
-    // Downstairs window opposite staircase
-    const windowGlass = new THREE.MeshPhysicalMaterial({
-        color:0x9cbddd,
-        transparent:true,
-        opacity:0.10,
-        roughness:0.15,
-        depthWrite:false
-    });
+    // Downstairs window built by windows.js.
 
-    box(0.04,1.6,2.2,-6,2.08,4.7,
-        windowGlass,true);
-
-    for(const z of [3.6,4.7,5.8]) {
-        box(0.22,1.8,0.12,
-            -5.82,2.08,z,darkWood);
-    }
-
-    for(const y of [1.25,2.08,2.91]) {
-        box(0.22,0.12,2.35,
-            -5.82,y,4.7,darkWood);
-    }
-
-    // Window sill
-    box(0.4,0.12,2.5,
-        -5.7,1.2,4.7,darkWood);
-
-    // Night sky outside
-    const night=new THREE.MeshBasicMaterial({
-        color:0x14283e
-    });
-
-    box(0.05,5,6,-9,2.5,4.7,night);
-
-    const trees=new THREE.MeshBasicMaterial({
-        color:0x08151d
-    });
-
-    for(let i=0;i<10;i++) {
-        const h=2+Math.random()*2;
-
-        const tree=new THREE.Mesh(
-            new THREE.ConeGeometry(0.6,h,8),
-            trees
-        );
-
-        tree.position.set(
-            -7.8,h/2,2+i*0.6
-        );
-        scene.add(tree);
-    }
-
-    // Curtain rod
-    box(0.07,0.07,3,
-        -5.48,3.15,4.7,darkWood);
-
-    const curtainMaterial=
-        new THREE.MeshStandardMaterial({
-            color:0x692c39,
-            roughness:1,
-            side:THREE.DoubleSide
-        });
-
-    for(const z of [3.48,5.92]) {
-        const geo=new THREE.PlaneGeometry(
-            0.65,2.2,32,16
-        );
-
-        const pos=geo.attributes.position;
-
-        for(let i=0;i<pos.count;i++) {
-            pos.setZ(i,
-                Math.sin(pos.getX(i)*38)*0.07
-            );
-        }
-
-        geo.computeVertexNormals();
-
-        const curtain=new THREE.Mesh(
-            geo,curtainMaterial
-        );
-
-        curtain.rotation.y=Math.PI/2;
-        curtain.position.set(-5.5,2.05,z);
-        curtain.castShadow=true;
-        scene.add(curtain);
-    }
-
-    const windowLight=new THREE.PointLight(
-        0x8ebaff,12,7,2
-    );
-
-    windowLight.position.set(-5.4,2.3,4.7);
-    scene.add(windowLight);
     return { colliders, fireLight };
 }

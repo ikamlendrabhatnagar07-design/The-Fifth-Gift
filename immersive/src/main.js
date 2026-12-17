@@ -1,3 +1,15 @@
+import { createFootprints } from './footprints.js';
+import { buildExterior } from './exterior.js';
+import { installOutdoorCapture } from './outdoor-capture.js';
+import { buildCabinRooms } from './rooms.js';
+import { installRoomCapture } from './room-capture.js';
+// Cabin renovation 2026-12-17
+import { buildLongPlankFloors } from './floors.js';
+import { buildRealWindows } from './windows.js';
+import { buildInteriorUpgrade } from './interior-upgrade.js';
+import { installCabinCapture } from './capture.js';
+import { createCurtains } from './curtains.js';
+import { applyCabinMaterials } from './materials.js';
 import { buildLibrary } from './library.js';
 import { buildUpstairs } from './upstairs.js';
 import { addDetails } from './details.js';
@@ -31,7 +43,12 @@ const cabin = buildCabin(scene);
 const details = addDetails(scene);
 const upstairs = buildUpstairs(scene);
 const library = buildLibrary(scene);
-
+buildLongPlankFloors(scene,renderer);
+camera.far=180; camera.updateProjectionMatrix();
+const windows = buildRealWindows(scene,cabin,upstairs);
+const renovation = buildInteriorUpgrade(scene,renderer);
+applyCabinMaterials(scene, renderer);
+const drapes = createCurtains(scene, renderer);
 // Apply original book titles
 scene.traverse(obj => {
     if(obj.userData.libraryBook !== undefined) {
@@ -47,13 +64,24 @@ scene.traverse(obj => {
     }
 });
 
-const player = createPlayer(camera, [
+const rooms = buildCabinRooms(scene, renderer, camera, () => player.controls);
+const exterior = buildExterior(scene,renderer,camera,()=>player.controls);
+const playerColliders = [
     ...cabin.colliders,
     ...details.colliders,
     ...upstairs.colliders,
-    ...library.colliders
-]);
+    ...library.colliders,
+    ...windows.colliders,
+    ...renovation.colliders,
+    ...rooms.colliders,
+    ...exterior.colliders
+];
+const player = createPlayer(camera, playerColliders);
+installRoomCapture(renderer,scene,camera,rooms,playerColliders);
+installOutdoorCapture(renderer,scene,camera,exterior,playerColliders);
 const sound = createSound(camera, scene);
+const footprints = createFootprints(scene, camera);
+installCabinCapture(renderer,scene,camera);
 
 const menu = document.querySelector('#start-screen');
 const start = document.querySelector('#start-btn');
@@ -91,10 +119,14 @@ renderer.setAnimationLoop((now) => {
     previous = now;
 
     player.update(dt);
+    footprints.update();
+    rooms.update(dt);
+    exterior.update(dt);
     details.update(dt, now);
     library.update(now);
     upstairs.update(dt);
-
+    windows.update(dt,now);
+    drapes.update(now);
     cabin.fireLight.intensity =
         35 + Math.sin(now * 0.008) * 3
         + Math.sin(now * 0.017) * 2;

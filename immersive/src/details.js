@@ -1,3 +1,4 @@
+import { LAYOUT } from './layout-config.js';
 import * as THREE from 'three';
 
 export function addDetails(scene) {
@@ -89,56 +90,72 @@ export function addDetails(scene) {
         });
     }
 
-    // Large burgundy sofa
-    box(3.2,0.35,1.15,-3,0.42,-2,fabric,true);
-    box(3.2,0.85,0.25,-3,0.95,-2.48,fabric);
-    box(0.3,0.65,1.15,-4.55,0.65,-2,fabric);
-    box(0.3,0.65,1.15,-1.45,0.65,-2,fabric);
-
-    for(let i=0;i<3;i++) {
-        box(0.92,0.18,0.85,-4+i,0.68,-1.98,fabric);
-        const pillow=box(
-            0.48,0.48,0.18,-4+i,1.03,-2.27,cream
-        );
-        pillow.rotation.z=(i-1)*0.16;
+    // Renovation seating (LAYOUT defines all positions and rotations).
+    function placed(cfg, builder) {
+        const group=new THREE.Group(); scene.add(group);
+        const part=(w,h,d,x,y,z,m)=>{const o=box(w,h,d,x,y,z,m);group.add(o);return o;};
+        builder(group,part);
+        group.position.set(cfg.x,0,cfg.z);
+        group.rotation.y=cfg.yaw||0;
+        group.updateMatrixWorld(true);
+        colliders.push(new THREE.Box3().setFromObject(group));
+        return group;
     }
-
-    // Second sofa facing the coffee table
-    box(1.1,0.4,2.8,2.7,0.42,0.5,fabric,true);
-    box(0.25,0.85,2.8,3.18,0.95,0.5,fabric,true);
-
-    // Armrests
-    box(1.1,0.65,0.25,2.7,0.65,-0.8,fabric);
-    box(1.1,0.65,0.25,2.7,0.65,1.8,fabric);
-
-    // Seat cushions
-    for(let i=0;i<3;i++) {
-        box(0.85,0.18,0.78,
-            2.6,0.7,-0.3+i*0.8,fabric);
-
-        const pillow = box(
-            0.18,0.48,0.48,
-            2.98,1.02,-0.3+i*0.8,cream
-        );
-
-        pillow.rotation.x = (i-1)*0.12;
+    function seat(cfg,n) {
+        return placed(cfg,(g,p)=>{
+            const w=cfg.width,d=cfg.depth;
+            p(w,.35,d,0,.42,0,fabric);
+            p(w,.85,.24,0,.95,d/2-.12,fabric);
+            for(const side of [-1,1]){
+                p(.24,.61,d,side*(w/2-.12),.65,0,fabric);
+                for(const z of [-d/2+.12,d/2-.12]) p(.12,.25,.12,side*(w/2-.17),.125,z,wood);
+            }
+            const cw=(w-.51)/n;
+            for(let i=0;i<n;i++){
+                const x=(i-(n-1)/2)*cw;
+                p(cw-.018,.18,d-.29,x,.68,-.05,fabric);
+                const pillow=p(Math.min(.42,cw-.035),.42,.16,x,1.01,d/2-.28,cream);
+                pillow.rotation.z=(i-(n-1)/2)*.10;
+            }
+        });
     }
+    seat(LAYOUT.sofa,3);
+    seat(LAYOUT.chair,1);
 
-    // Coffee table
-    box(2.4,0.13,1.25,0,0.65,0,wood,true);
+    const t=LAYOUT.table;
+    box(t.width,.13,t.depth,t.x,t.height,t.z,wood,true);
+    for(const x of [-t.width/2+.18,t.width/2-.18])
+        for(const z of [-t.depth/2+.12,t.depth/2-.12])
+            box(.12,.6,.12,t.x+x,.3,t.z+z,wood);
 
-    for(const x of [-1,1]) {
-        for(const z of [-0.48,0.48]) {
-            box(0.13,0.6,0.13,x,0.3,z,wood);
-        }
-    }
+    // Original rug markers let materials.js install the woven surface.
+    const r=LAYOUT.rug;
+    box(r.width,.025,r.depth,r.x,.018,r.z,mat(0x743f36));
+    box(r.width-.4,.028,r.depth-.4,r.x,.02,r.z,mat(0x9d7454));
 
-    // Carpet
-    box(5.5,0.025,4.2,0,0.018,0,mat(0x743f36));
-    box(5.1,0.028,3.8,0,0.02,0,mat(0x9d7454));
+    // Wooden rocker with curved runners, spindle back and padded seat.
+
+    placed({ ...LAYOUT.readingLamp,yaw:0 },(g,p)=>{
+        p(.46,.10,.46,0,.05,0,wood);
+        const stem=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,1.10,12),gold);
+        stem.position.y=.65;g.add(stem);
+        const shade=new THREE.Mesh(new THREE.CylinderGeometry(.17,.30,.30,24),
+            new THREE.MeshStandardMaterial({color:0xe4c8a1,emissive:0xe2a763,emissiveIntensity:.5,roughness:1}));
+        shade.position.y=1.35;g.add(shade);
+    });
+    const readGlow=new THREE.PointLight(0xffc991,9,4.5,2);
+    readGlow.position.set(LAYOUT.readingLamp.x,1.35,LAYOUT.readingLamp.z);
+    scene.add(readGlow);
+
+    placed({...LAYOUT.console,yaw:Math.PI/2},(g,p)=>{
+        const c=LAYOUT.console;
+        p(c.width,.09,c.depth,0,.78,0,wood);
+        for(const x of [-.72,.72])for(const z of [-.13,.13])p(.07,.72,.07,x,.36,z,wood);
+        p(c.width-.12,.13,c.depth-.07,0,.65,0,wood);
+    });
 
     // Christmas tree
-    const tx=-4.2, tz=-4.9;
+    const tx=LAYOUT.tree.x, tz=LAYOUT.tree.z;
 
     mesh(
         new THREE.CylinderGeometry(0.15,0.22,0.8,12),
@@ -148,9 +165,9 @@ export function addDetails(scene) {
     for(let i=0;i<5;i++) {
         mesh(
             new THREE.ConeGeometry(
-                1.15-i*0.18,1.25,32
+                0.87-i*0.13,1.06,32
             ),
-            green,tx,0.9+i*0.47,tz
+            green,tx,0.78+i*0.42,tz
         );
     }
 
@@ -161,8 +178,8 @@ export function addDetails(scene) {
     ];
 
     for(let i=0;i<48;i++) {
-        const y=0.65+Math.random()*2.4;
-        const r=1.05*(1-(y-0.65)/3);
+        const y=0.55+Math.random()*2.1;
+        const r=0.83*(1-(y-0.55)/2.6);
         const a=Math.random()*Math.PI*2;
 
         mesh(
@@ -177,9 +194,9 @@ export function addDetails(scene) {
     const bulbs=[];
 
     for(let i=0;i<65;i++) {
-        const y=0.6+i/65*2.5;
+        const y=0.52+i/65*2.2;
         const a=i*0.62;
-        const r=1.1*(1-(y-0.6)/3);
+        const r=0.86*(1-(y-0.52)/2.6);
 
         const material=new THREE.MeshStandardMaterial({
             color:0xffcf85,
@@ -196,17 +213,19 @@ export function addDetails(scene) {
         bulbs.push(material);
     }
 
-    // Five Christmas gifts
-    for(let i=0;i<5;i++) {
-        const x=-5.1+i*0.44;
-        const z=-3.8+(i%2)*0.38;
-        const h=0.24+(i%3)*0.08;
-
-        box(0.39,h,0.42,x,h/2,z,
-            ornaments[i%3],true);
-
-        box(0.065,h+0.01,0.43,x,h/2,z,gold);
-        box(0.40,h+0.012,0.065,x,h/2,z,gold);
+    // Five Christmas gifts spread across the front of the tree.
+    colliders.push(new THREE.Box3(
+        new THREE.Vector3(tx-.72,0,tz-.72),
+        new THREE.Vector3(tx+.72,2.8,tz+.72)
+    ));
+    for(let i=0;i<5;i++){
+        const a=-1.28+i*.64;
+        const x=tx+Math.sin(a)*.86;
+        const z=tz+Math.cos(a)*.94;
+        const h=.23+(i%3)*.065;
+        box(.35,h,.36,x,h/2,z,ornaments[i%3],true);
+        box(.055,h+.01,.37,x,h/2,z,gold);
+        box(.36,h+.012,.055,x,h/2,z,gold);
     }
 
     // Bookshelf
