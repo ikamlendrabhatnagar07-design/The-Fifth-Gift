@@ -1,3 +1,7 @@
+import { createDialogue } from './dialogue.js';
+import { createCharacters } from './characters.js';
+import { createOpening } from './opening.js';
+import './opening.css';
 import { createFootprints } from './footprints.js';
 import { buildExterior } from './exterior.js';
 import { installOutdoorCapture } from './outdoor-capture.js';
@@ -81,6 +85,7 @@ installRoomCapture(renderer,scene,camera,rooms,playerColliders);
 installOutdoorCapture(renderer,scene,camera,exterior,playerColliders);
 const sound = createSound(camera, scene);
 const footprints = createFootprints(scene, camera);
+const cast = createCharacters(scene, camera);
 installCabinCapture(renderer,scene,camera);
 
 const menu = document.querySelector('#start-screen');
@@ -88,18 +93,40 @@ const start = document.querySelector('#start-btn');
 const crosshair = document.querySelector('#crosshair');
 const objective = document.querySelector('#objective');
 
+const opening = createOpening();
+const dialogue = createDialogue(camera, player, cast);
+
 start.addEventListener('click', () => {
+    if (!opening.played) {
+        menu.hidden = true;
+
+        opening.show(() => {
+            sound.start();
+            player.controls.lock();
+            if (!player.controls.isLocked) {
+                menu.hidden = false;
+                start.textContent = 'ENTER THE CABIN';
+            }
+        });
+
+        return;
+    }
+
     sound.start();
+    opening.resume();
     player.controls.lock();
 });
 
 player.controls.addEventListener('lock', () => {
     menu.hidden = true;
+    opening.resume();
     crosshair.hidden = false;
     objective.hidden = false;
 });
 
 player.controls.addEventListener('unlock', () => {
+    if (opening.active) return;
+    opening.pause();
     menu.hidden = false;
     crosshair.hidden = true;
     objective.hidden = true;
@@ -118,8 +145,10 @@ renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - previous) / 1000, 0.05);
     previous = now;
 
-    player.update(dt);
+    if (!dialogue.active) player.update(dt);
+    dialogue.update();
     footprints.update();
+    cast.update(dt);
     rooms.update(dt);
     exterior.update(dt);
     details.update(dt, now);

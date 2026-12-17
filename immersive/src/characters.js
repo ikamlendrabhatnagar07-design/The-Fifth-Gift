@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import devFile from './characters/dev-animated.glb?url';
+
+export function createCharacters(scene, camera) {
+    const loader = new GLTFLoader();
+    const mixers = [];
+    const characters = {};
+    const devActions = {};
+    let currentAction = null;
+
+    loader.load(devFile, (gltf) => {
+        const model = gltf.scene;
+        const group = new THREE.Group();
+
+        model.updateMatrixWorld(true);
+
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+
+        // Normalise Dev to 183 cm.
+        model.scale.multiplyScalar(1.83 / size.y);
+        model.updateMatrixWorld(true);
+
+        bounds.setFromObject(model);
+
+        const center = bounds.getCenter(new THREE.Vector3());
+
+        model.position.x -= center.x;
+        model.position.z -= center.z;
+        model.position.y -= bounds.min.y;
+
+        model.traverse(obj => {
+            if (obj.isMesh) {
+                obj.castShadow = true;
+                obj.receiveShadow = true;
+            }
+        });
+
+        group.add(model);
+        group.name = 'Dev';
+
+        // Temporary standing position for testing.
+        group.position.set(2.3, 0.02, -3.3);
+        group.rotation.y = -Math.PI / 6;
+
+        scene.add(group);
+
+        characters.dev = group;
+
+        console.log('Dev loaded successfully');
+        console.log('Dev animations:',
+            gltf.animations.map(a => a.name));
+
+        if (gltf.animations.length) {
+            const mixer = new THREE.AnimationMixer(model);
+
+            gltf.animations.forEach(clip => {
+                devActions[clip.name] = mixer.clipAction(clip);
+            });
+
+            currentAction = devActions['Standing 02'];
+
+            if (currentAction) currentAction.play();
+
+            mixers.push(mixer);
+        }
+
+        model.traverse(obj => {
+            if (obj.isMesh) {
+                console.log('Dev mesh:', obj.name,
+                    obj.material);
+            }
+        });
+
+    }, undefined, error => {
+        console.error('Dev loading failed:', error);
+    });
+
+    return {
+        characters,
+
+        playDev(name) {
+            const next = devActions[name];
+
+            if (!next || next === currentAction) return;
+
+            next.reset().setEffectiveWeight(1).play();
+
+            if (currentAction) {
+                currentAction.crossFadeTo(next, 0.4, false);
+            }
+
+            currentAction = next;
+        },
+        update(dt) {
+            mixers.forEach(mixer => mixer.update(dt));
+
+            const dev = characters.dev;
+
+            if (dev && camera) {
+                const dx = camera.position.x - dev.position.x;
+                const dz = camera.position.z - dev.position.z;
+                const distance = Math.hypot(dx, dz);
+
+                if (distance < 2.5 &&
+                    Math.abs(camera.position.y - dev.position.y) < 2.5) {
+
+                    const target = Math.atan2(dx, dz);
+
+                    const difference = Math.atan2(
+                        Math.sin(target - dev.rotation.y),
+                        Math.cos(target - dev.rotation.y)
+                    );
+
+                    dev.rotation.y += difference *
+                        (1 - Math.exp(-3 * dt));
+                }
+            }
+        }
+    };
+}

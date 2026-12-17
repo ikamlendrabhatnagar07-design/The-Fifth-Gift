@@ -1,0 +1,72 @@
+#opening-cinematic {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    background: #050608;
+    animation: openingFade 1.8s ease both;
+}
+
+.opening-art {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center;
+    animation: openingZoom 45s linear both;
+}
+
+.opening-shade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(0,0,0,.25),
+        rgba(0,0,0,.35) 30%,
+        rgba(0,0,0,.96) 100%
+    );
+}
+
+.opening-content {
+    position: absolute;
+    bottom: 8%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(820px, 88vw);
+    text-align: center;
+    color: #eee5d7;
+    animation: openingFade 3s ease both;
+}
+
+.opening-location {
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: #c6a77d;
+}
+
+.opening-content h2 {
+    font-weight: 400;
+    font-size: clamp(30px, 5vw, 56px);
+    margin: 20px 0;
+}
+
+.opening-narration {
+    font-size: clamp(16px, 1.8vw, 21px);
+    line-height: 1.8;
+    color: #e3d9cd;
+    text-shadow: 0 2px 12px black;
+}
+
+#opening-continue {
+    margin-top: 24px;
+    font-size: 11px;
+}
+
+@keyframes openingFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes openingZoom {
+    from { transform: scale(1); }
+    to { transform: scale(1.09); }
+}
