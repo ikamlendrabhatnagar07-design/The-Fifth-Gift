@@ -28,7 +28,7 @@ export function createSound(camera,scene) {
     fire.setRefDistance(2);
     wind.setRefDistance(1.5);
 
-    let started=false;
+    let started=false, memoryMix=1;
 
     function start() {
         if(started)return;
@@ -42,7 +42,7 @@ export function createSound(camera,scene) {
                 buffer=>{
                     audio.setBuffer(buffer);
                     audio.setLoop(true);
-                    audio.setVolume(volume);
+                    audio.setVolume(audio === music ? volume * memoryMix : volume);
                     audio.play();
                 },
                 undefined,
@@ -51,5 +51,8 @@ export function createSound(camera,scene) {
         }
     }
 
-    return {start};
+    return {start, setMemoryMix(factor) {
+        memoryMix = factor;
+        if (music.buffer) music.setVolume(.22 * factor);
+    }};
 }

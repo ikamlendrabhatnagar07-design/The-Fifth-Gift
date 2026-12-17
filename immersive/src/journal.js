@@ -13,6 +13,7 @@
     ];
 
     const panel = document.createElement('section');
+    panel.id = 'fg-journal';
     panel.hidden = true;
 
     panel.style.cssText = `
@@ -75,7 +76,7 @@
 
         e.preventDefault();
         if(e.repeat) return;
-        if(story.stage !== 'investigation') return; if(!active && !canOpen()) return;
+        if(!['investigation','fractured','truth','ending'].includes(story.stage)) return; if(!active && !canOpen()) return;
 
         active = !active;
         panel.hidden = !active;

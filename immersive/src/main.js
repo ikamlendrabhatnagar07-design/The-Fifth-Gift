@@ -1,4 +1,10 @@
-﻿import { createInvestigation } from './investigation.js';
+﻿// The Fifth Gift | Three endings 10
+import { createEndings } from './endings.js';
+// The Fifth Gift | Memory chapter 09
+import { createPsychology } from './psychology.js';
+import { createFracturedMemory } from './fractured-memory.js';
+import { createFinalMemory } from './final-memory.js';
+import { createInvestigation } from './investigation.js';
 import { createJournal } from './journal.js';
 import { createGiftInteraction } from './gift-interaction.js';
 import { createStoryEngine } from './story-engine.js';
@@ -101,11 +107,38 @@ const opening = createOpening();
 const storyEngine = createStoryEngine();
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine);
-const journal = createJournal(player, storyEngine, () => !investigation.active);
+const journal = createJournal(player, storyEngine, () => !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
 const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene);
+const psychology = createPsychology(scene, renderer, player, storyEngine);
+const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
+const finalMemory = createFinalMemory({
+    scene, camera, player, story: storyEngine, journal, cast, opening, sound
+});
+
+// Local Vite development only. Preview does not write saves or affect a normal run.
+const memoryTest = import.meta.env.DEV &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).get('memoryTest') === '1';
+const endingsTest = import.meta.env.DEV &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).get('endingsTest') === '1';
+const epilogue = createEndings({
+    scene, camera, player, story: storyEngine, journal, exterior, opening, sound,
+    preview: endingsTest
+});
+if (endingsTest) {
+    for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
+    for (const clue of ['scarf','photo','time','asked']) storyEngine.collect(clue);
+    for (const stage of ['investigation','fractured','truth']) storyEngine.advance(stage);
+    start.textContent = 'TEST ENDINGS';
+} else if (memoryTest) {
+    for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
+    for (const id of ['scarf','photo','time','asked']) storyEngine.collect(id);
+    start.textContent = 'TEST FINAL MEMORY';
+}
 
 start.addEventListener('click', () => {
-    if (!opening.played) {
+    if (!endingsTest && !memoryTest && !opening.played) {
         menu.hidden = true;
 
         opening.show(() => {
@@ -153,10 +186,14 @@ renderer.setAnimationLoop((now) => {
     const dt = Math.min((now - previous) / 1000, 0.05);
     previous = now;
 
-    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active) player.update(dt);
+    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
     dialogue.update();
     giftInteraction.update();
     investigation.update();
+    psychology.update(dt);
+    fracturedMemory.update(dt);
+    finalMemory.update(dt);
+    epilogue.update(dt);
     footprints.update();
     cast.update(dt);
     rooms.update(dt);
