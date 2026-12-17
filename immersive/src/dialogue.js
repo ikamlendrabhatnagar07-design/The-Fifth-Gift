@@ -1,3 +1,5 @@
+import ishaWarmVoice from '../../web/assets/isha-warm.m4a?url';
+
 ﻿export function createDialogue(camera, player, cast, storyEngine) {
     const prompt = document.querySelector('#interaction');
 
@@ -42,19 +44,54 @@
         "Anyway... we should join the others."
     ];
 
+    const ishaLines = [
+        "Hey... I'm glad you came.",
+        "I know tonight isn't easy for any of us.",
+        "I found something while going through our old belongings.",
+        "Anyway, let's gather near the Christmas tree."
+    ];
+
+    const ishaInvestigationLines = [
+        "I found something that belonged to you. I thought you might want it back."
+    ];
+
+    const voice = new Audio(ishaWarmVoice);
+    voice.volume = 1;
+
+    let investigatingIsha = false;
+
+    let speaker = 'dev';
+    let nearbySpeaker = 'dev';
     let active = false;
     let index = 0;
     let nearby = false;
 
+    function currentLines() {
+        if (speaker !== 'isha') return lines;
+        return investigatingIsha
+            ? ishaInvestigationLines
+            : ishaLines;
+    }
+
+    function stopVoice() {
+        voice.pause();
+        voice.currentTime = 0;
+    }
+
     function showLine() {
         panel.querySelector('#dev-subtitle')
-            .textContent = lines[index];
+            .textContent = currentLines()[index];
     }
 
     function finish() {
+        stopVoice();
         active = false;
         panel.hidden = true;
-        cast.playDev('Standing 02');
+        if (speaker === 'isha') {
+            cast.playIsha('Anrico Standing 11');
+        } else {
+            cast.playDev('Standing 02');
+        }
     }
 
     window.addEventListener('keydown', e => {
@@ -64,8 +101,13 @@
         if (active) {
             index++;
 
-            if (index >= lines.length) {
-                storyEngine.advance('arrival');
+            if (index >= currentLines().length) {
+                if (speaker === 'dev') {
+                    storyEngine.advance('arrival');
+                } else if (investigatingIsha) {
+                    storyEngine.collect('photo');
+                    console.log('Evidence collected: photo');
+                }
                 finish();
             } else {
                 showLine();
@@ -76,12 +118,29 @@
 
         if (!nearby) return;
 
+        speaker = nearbySpeaker;
+
+        investigatingIsha =
+            speaker === 'isha' &&
+            storyEngine.stage === 'investigation';
+        panel.querySelector('div').textContent = speaker.toUpperCase();
         active = true;
         index = 0;
         prompt.hidden = true;
         panel.hidden = false;
 
-        cast.playDev('Idle Talking');
+        if (speaker === 'isha') {
+            cast.playIsha('Idle Talking');
+
+            if (investigatingIsha) {
+                stopVoice();
+                voice.play().catch(error => {
+                    console.warn('Isha voice:', error);
+                });
+            }
+        } else {
+            cast.playDev('Idle Talking');
+        }
         showLine();
     });
 
@@ -93,22 +152,46 @@
         },
 
         update() {
-            const dev = cast.characters.dev;
+            const candidates = [];
 
-            nearby = storyEngine.stage === 'arrival' && !!dev &&
-                player.controls.isLocked &&
-                Math.hypot(
-                    camera.position.x - dev.position.x,
-                    camera.position.z - dev.position.z
-                ) < 2.2 &&
-                Math.abs(
-                    camera.position.y - dev.position.y - 1.7
-                ) < 0.8;
+            for (const name of ['dev', 'isha']) {
+                const character = cast.characters[name];
+
+                if (!character || !player.controls.isLocked) continue;
+                if (name === 'dev' &&
+                    storyEngine.stage !== 'arrival') continue;
+
+                if (name === 'isha' &&
+                    !['arrival', 'investigation'].includes(
+                        storyEngine.stage
+                    )) continue;
+
+                const distance = Math.hypot(
+                    camera.position.x - character.position.x,
+                    camera.position.z - character.position.z
+                );
+
+                const heightDifference = Math.abs(
+                    camera.position.y - character.position.y - 1.7
+                );
+
+                if (distance < 2.2 && heightDifference < 0.8) {
+                    candidates.push({ name, distance });
+                }
+            }
+
+            candidates.sort((a, b) => a.distance - b.distance);
+
+            nearby = candidates.length > 0;
+
+            if (nearby) nearbySpeaker = candidates[0].name;
 
             prompt.hidden = !nearby || active;
 
             if (nearby && !active) {
-                prompt.textContent = '[E] Talk to Dev';
+                prompt.textContent = nearbySpeaker === 'isha'
+                    ? '[E] Talk to Isha'
+                    : '[E] Talk to Dev';
             }
         }
     };

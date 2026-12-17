@@ -5,6 +5,8 @@ import { createPsychology } from './psychology.js';
 import { createFracturedMemory } from './fractured-memory.js';
 import { createFinalMemory } from './final-memory.js';
 import { createInvestigation } from './investigation.js';
+import { createPerspective } from './perspective.js';
+import { createAvani } from './avani.js';
 import { createJournal } from './journal.js';
 import { createGiftInteraction } from './gift-interaction.js';
 import { createStoryEngine } from './story-engine.js';
@@ -91,6 +93,11 @@ const playerColliders = [
     ...exterior.colliders
 ];
 const player = createPlayer(camera, playerColliders);
+const avani = createAvani(scene, camera);
+const perspective = createPerspective(
+    camera, player, avani, playerColliders
+);
+
 installRoomCapture(renderer,scene,camera,rooms,playerColliders);
 installOutdoorCapture(renderer,scene,camera,exterior,playerColliders);
 const sound = createSound(camera, scene);
@@ -187,6 +194,7 @@ renderer.setAnimationLoop((now) => {
     previous = now;
 
     if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+    avani.update(dt);
     dialogue.update();
     giftInteraction.update();
     investigation.update();
@@ -207,15 +215,5 @@ renderer.setAnimationLoop((now) => {
         35 + Math.sin(now * 0.008) * 3
         + Math.sin(now * 0.017) * 2;
 
-    renderer.render(scene, camera);
+    renderer.render(scene, perspective.update(dt));
 });
-
-
-
-
-
-
-
-
-
-

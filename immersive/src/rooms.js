@@ -603,14 +603,42 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     box(mirror,.70,.77,.05,0,0,0,trim,.034);
     // A small actual render-to-texture reflection, only rendered when visible.
     const mirrorFace=new Reflector(new THREE.PlaneGeometry(.62,.69),{
-        clipBias:.003,textureWidth:512,textureHeight:512,color:0xffffff
+        clipBias:.003,textureWidth:1024,textureHeight:1024,color:0xffffff
     });
     mirrorFace.position.z=.028;mirror.add(mirrorFace);
+    // Apply cinematic tone mapping to the reflected image.
+    mirrorFace.material.toneMapped = true;
+
+    if (!mirrorFace.material.fragmentShader.includes(
+        '#include <tonemapping_fragment>'
+    )) {
+        mirrorFace.material.fragmentShader =
+            mirrorFace.material.fragmentShader.replace(
+                '#include <colorspace_fragment>',
+                '#include <tonemapping_fragment>\n#include <colorspace_fragment>'
+            );
+    }
+
+    mirrorFace.material.needsUpdate = true;
+
+
+    // Show Avani in the mirror in both perspectives.
+    const originalMirrorRender = mirrorFace.onBeforeRender;
+
+    mirrorFace.onBeforeRender = function(renderer, scene, camera, ...args) {
+        const reflectionCamera = this.getReflectionCamera(camera);
+        reflectionCamera.layers.enable(1);
+
+        return originalMirrorRender.call(
+            this, renderer, scene, camera, ...args
+        );
+    };
+
     for(const x of [-.42,.42]){
         box(mirror,.075,.29,.065,x,.015,.045,brass,.016);
         const diffuser=box(mirror,.057,.25,.035,x,.015,.084,bulb,.012);diffuser.castShadow=false;
     }
-    light(mirror,0xffdfbf,2.2,2.7,0,.08,.44);
+    light(mirror,0xffdfbf,0.45,2.7,0,.08,.44);
     solid(mirror);
     // Smooth porcelain toilet: hollow oval bowl, actual seat opening, water and cistern.
     const toilet=group('Detailed ceramic toilet',B.toilet);
@@ -682,8 +710,8 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     }
     solid(plant);
     const lamp=group('Washroom warm ceiling fixture',B.light);
-    cyl(lamp,.16,.16,.07,0,.10,0,brass);ball(lamp,.12,0,.015,0,bulb);light(lamp,0xffe0bb,13,4.0,0,-.16,0);
-    light(lamp,0xffe9d4,4,3.5,.35,-.8,.9);
+    cyl(lamp,.16,.16,.07,0,.10,0,brass);ball(lamp,.12,0,.015,0,bulb);light(lamp,0xffe8d6,5.0,4.0,0,-.16,0);
+    light(lamp,0xffeee5,0.85,3.5,.35,-.8,.9);
     return {colliders,groups,update,door,doorCollider,setDoorForCapture(value){
         open=value;target=value?d.openYaw:d.closedYaw;door.rotation.y=target;door.updateWorldMatrix(true,true);
         doorCollider.setFromObject(door);
