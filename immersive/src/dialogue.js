@@ -1,4 +1,4 @@
-export function createDialogue(camera, player, cast) {
+﻿export function createDialogue(camera, player, cast, storyEngine) {
     const prompt = document.querySelector('#interaction');
 
     const panel = document.createElement('div');
@@ -29,7 +29,7 @@ export function createDialogue(camera, player, cast) {
         <p id="dev-subtitle" style="font-size:21px;
             line-height:1.6"></p>
         <small style="opacity:.65">
-            E · Continue
+            E Â· Continue
         </small>
     `;
 
@@ -65,6 +65,7 @@ export function createDialogue(camera, player, cast) {
             index++;
 
             if (index >= lines.length) {
+                storyEngine.advance('arrival');
                 finish();
             } else {
                 showLine();
@@ -94,7 +95,7 @@ export function createDialogue(camera, player, cast) {
         update() {
             const dev = cast.characters.dev;
 
-            nearby = !!dev &&
+            nearby = storyEngine.stage === 'arrival' && !!dev &&
                 player.controls.isLocked &&
                 Math.hypot(
                     camera.position.x - dev.position.x,
@@ -112,3 +113,4 @@ export function createDialogue(camera, player, cast) {
         }
     };
 }
+

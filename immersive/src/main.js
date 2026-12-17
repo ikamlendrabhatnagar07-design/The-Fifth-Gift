@@ -1,3 +1,4 @@
+﻿import { createStoryEngine } from './story-engine.js';
 import { createDialogue } from './dialogue.js';
 import { createCharacters } from './characters.js';
 import { createOpening } from './opening.js';
@@ -94,7 +95,8 @@ const crosshair = document.querySelector('#crosshair');
 const objective = document.querySelector('#objective');
 
 const opening = createOpening();
-const dialogue = createDialogue(camera, player, cast);
+const storyEngine = createStoryEngine();
+const dialogue = createDialogue(camera, player, cast, storyEngine);
 
 start.addEventListener('click', () => {
     if (!opening.played) {
@@ -162,3 +164,4 @@ renderer.setAnimationLoop((now) => {
 
     renderer.render(scene, camera);
 });
+
