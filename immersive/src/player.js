@@ -32,10 +32,30 @@ export function createPlayer(camera, colliders) {
         velocity.set(0, 0, 0);
     });
 
+    let level = 0;
+
+    function floorHeight(x,z) {
+        if(x >= 4.05 && x <= 5.75 &&
+           z <= 5.2 && z >= -2.0) {
+            return Math.min(3.85,
+                Math.max(0,
+                    (5.2-z)/7.2*3.85
+                )
+            );
+        }
+        if(level > 3.5 && z <= -2) return 3.85;
+        return 0;
+    }
+
     function canMove(x, z) {
+        const h = floorHeight(x,z);
+
+        if(Math.abs(h-level)>0.35) return false;
+        if(x < -5.5 || x > 5.5 ||
+           z < -6.5 || z > 6.5) return false;
         const body = new THREE.Box3(
-            new THREE.Vector3(x - 0.3, 0.1, z - 0.3),
-            new THREE.Vector3(x + 0.3, 1.85, z + 0.3)
+            new THREE.Vector3(x - 0.3, h + 0.1, z - 0.3),
+            new THREE.Vector3(x + 0.3, h + 1.85, z + 0.3)
         );
 
         return !colliders.some(
@@ -81,9 +101,18 @@ export function createPlayer(camera, colliders) {
             camera.position.z = z;
         }
 
-        camera.position.y = 1.7 +
+        level = floorHeight(
+            camera.position.x,
+            camera.position.z
+        );
+
+        camera.position.y += (
+            level + 1.7 - camera.position.y
+        ) * Math.min(dt * 9,1);
+
+        camera.position.y +=
             Math.sin(performance.now() * 0.009) *
-            Math.min(velocity.length() / 4, 1) * 0.018;
+            Math.min(velocity.length() / 4, 1) * 0.002;
     }
 
     return { controls, update };

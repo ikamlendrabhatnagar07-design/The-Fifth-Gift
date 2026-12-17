@@ -103,11 +103,26 @@ export function addDetails(scene) {
         pillow.rotation.z=(i-1)*0.16;
     }
 
-    // Second sofa
-    box(2.8,0.4,1.1,3,0.42,-2,fabric,true);
-    box(2.8,0.85,0.25,3,0.95,-2.48,fabric);
-    box(0.25,0.65,1.1,1.65,0.65,-2,fabric);
-    box(0.25,0.65,1.1,4.35,0.65,-2,fabric);
+    // Second sofa facing the coffee table
+    box(1.1,0.4,2.8,2.7,0.42,0.5,fabric,true);
+    box(0.25,0.85,2.8,3.18,0.95,0.5,fabric,true);
+
+    // Armrests
+    box(1.1,0.65,0.25,2.7,0.65,-0.8,fabric);
+    box(1.1,0.65,0.25,2.7,0.65,1.8,fabric);
+
+    // Seat cushions
+    for(let i=0;i<3;i++) {
+        box(0.85,0.18,0.78,
+            2.6,0.7,-0.3+i*0.8,fabric);
+
+        const pillow = box(
+            0.18,0.48,0.48,
+            2.98,1.02,-0.3+i*0.8,cream
+        );
+
+        pillow.rotation.x = (i-1)*0.12;
+    }
 
     // Coffee table
     box(2.4,0.13,1.25,0,0.65,0,wood,true);
@@ -203,11 +218,13 @@ export function addDetails(scene) {
 
         for(let j=0;j<8;j++) {
             const h=0.22+Math.random()*0.16;
-            box(
+            const book = box(
                 0.15,h,0.29,
                 3.18+j*0.19,y+h/2+0.04,-6.4,
                 ornaments[j%3]
             );
+
+            book.userData.libraryBook = i*8+j;
         }
     }
 
