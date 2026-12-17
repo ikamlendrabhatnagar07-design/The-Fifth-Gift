@@ -10,7 +10,8 @@ window.GIFT_STORY = {
   scenes: {
     gift: {
       when: "SHIMLA  /  CHRISTMAS EVE", title: "The Fifth Gift",
-      text: "Four of us sit around the Christmas tree. We’ve each opened a gift. Why is there still one left with my name on it?",
+      text: "It's Christmas Eve in Shimla. Exactly one year since Tara disappeared. She was my best friend. We grew up together, shared secrets, and imagined growing old together. I remember those years clearly. But the night she disappeared? Only fragments. Tonight, my elder brother Kabir, Tara's husband Dev, and our mutual friend Isha have gathered in this cabin for Christmas. Four people. Four opened presents. Yet beneath the tree lies a fifth gift, addressed to me.",
+      voice: "assets/opening.m4a",
       choices: [["Open the fifth gift", "childhood"]]
     },
     childhood: {
@@ -37,7 +38,8 @@ window.GIFT_STORY = {
     },
     isha: {
       when: "TONIGHT  /  ISHA", title: "A box of keepsakes",
-      text: "Isha found a picture of Tara and me in a box with the scarf. She wrapped the scarf because she thought I’d want it back.",
+      text: "Isha shows me a photograph from the same box where she found the scarf. \"I found something that belonged to you. I thought you might want it back.\"",
+      voice: "assets/isha-warm.m4a",
       gain: "photo", choices: [["Back to the room", "investigate"]]
     },
     dev: {
