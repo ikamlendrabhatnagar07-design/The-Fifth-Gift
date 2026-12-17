@@ -20,12 +20,13 @@ window.GIFT_STORY = {
       text: "Tara wraps one end of the burgundy scarf around my neck and keeps the other for herself. 'Now you can't leave me behind,' she laughs. We walk home through the winter fog, neither of us knowing how precious this ordinary afternoon would become.",
       gain: "scarf", image: "assets/scarf.svg",
       // Optional. Leave voice empty until the MP3 is in the assets folder.
-      voice: "",
+      voice: "assets/childhood-voice.m4a",
       choices: [["Return to the cabin", "return"]]
     },
     return: {
       when: "TONIGHT  /  THE CABIN", title: "Kabir goes quiet",
-      text: "My brother is staring at the scarf. I want to know where Isha found it.",
+      text: "Kabir goes quiet. \"Where did you find that scarf?\"",
+      voice: "assets/return-voice.m4a",
       choices: [["Start asking questions", "investigate"], ["Replay the memory", "childhood"]]
     },
     investigate: {
@@ -44,17 +45,20 @@ window.GIFT_STORY = {
     },
     dev: {
       when: "TONIGHT  /  DEV", title: "The last sighting",
-      text: "Dev describes the last time he saw Tara. I add his account to my notebook.",
+      text: "Dev lowers his eyes. \"The last time I saw Tara was just before dinner on Christmas Eve.\"",
+      voice: "assets/dev-voice.m4a",
       gain: "time", choices: [["Back to the room", "investigate"]]
     },
     kabir: {
       when: "TONIGHT  /  KABIR", title: "My brother",
-      text: "I need something from Isha’s box to ask him about.",
+      text: "Kabir looks away. \"What is it you want to show me?\"",
+      voice: "assets/kabir-voice.m4a",
       choices: [["Show the photograph", "answer", ["photo"]], ["Back to the room", "investigate"]]
     },
     answer: {
       when: "TONIGHT  /  KABIR", title: "Recognition",
-      text: "Kabir recognises the scarf in the picture. He wants to know exactly which box Isha opened.",
+      text: "Kabir recognises the photograph. \"Where did Isha find this photograph? Which box?\"",
+      voice: "assets/answer-voice.m4a",
       flag: "asked", choices: [["Back to the room", "investigate"]]
     },
     memory: {

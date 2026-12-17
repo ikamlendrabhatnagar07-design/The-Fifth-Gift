@@ -6,9 +6,12 @@
   <meta name="theme-color" content="#091e29">
   <title>The Fifth Gift · Workshop</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cinematic.css">
   <link rel="icon" href="data:,">
   <script defer src="story.js"></script>
   <script defer src="engine.js"></script>
+  <script defer src="cinematic.js"></script>
+  <script defer src="audio.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -25,6 +28,7 @@
         <button id="reset">Restart</button>
       </nav>
     </header>
+    <section id="scene-stage">
     <article aria-labelledby="title">
       <div class="eyebrow" id="kicker"></div>
       <h1 id="title" tabindex="-1">The Fifth Gift</h1>
@@ -35,7 +39,12 @@
       <div id="actions"></div>
       <p id="warning" role="status"></p>
     </article>
-    <footer><span>WORKSHOP BUILD</span><span id="hint">TAB + ENTER / SELECT</span></footer>
+    <figure id="character" hidden>
+      <div id="character-portrait" role="img"></div>
+      <figcaption id="character-name"></figcaption>
+    </figure>
+    </section>
+    <footer><span>THE FIFTH GIFT</span><span id="hint">TAB + ENTER / SELECT</span></footer>
   </main>
 </body>
 </html>

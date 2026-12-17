@@ -55,10 +55,13 @@ function notebook() {
 function stopVoice() {
   if (voice) voice.pause();
   voice = null;
+  window.GiftCinematic.stop();
 }
 function draw(focus = true) {
   stopVoice();
   const scene = story.scenes[state.id];
+  window.GiftCinematic.draw(state.id, scene);
+  window.GiftAudio.draw(state.id);
   ui("warning").textContent = "";
   ui("title").textContent = scene.title;
   ui("kicker").textContent = scene.when;
@@ -96,6 +99,7 @@ document.addEventListener("keydown", event => {
 });
 ui("sound").addEventListener("click", () => {
   muted = !muted;
+  window.GiftAudio.setMuted(muted);
   if (muted) {
     stopVoice();
     if (audio) { audio.close().catch(() => {}); audio = null; }
@@ -109,8 +113,10 @@ ui("voice").addEventListener("click", () => {
   if (!file || muted) return;
   stopVoice();
   const current = voice = new Audio(file);
+  window.GiftCinematic.bindVoice(current);
+  window.GiftAudio.bindVoice(current);
   current.play().catch(() => {
-    if (current === voice) ui("warning").textContent = "Check your MP3 path. The caption is still available.";
+    if (current === voice) ui("warning").textContent = "Check your audio file path. The caption is still available.";
   });
 });
 ui("reset").addEventListener("click", () => {

@@ -1,0 +1,36 @@
+/* Optional cinematic preview. Existing game rules and controls remain intact. */
+main{min-height:100svh;padding:clamp(20px,4vh,44px) clamp(16px,4.3vw,64px);overflow:hidden}
+.painting{left:0;width:100%;height:100%;min-height:0}
+.painting img{object-position:center;object-fit:cover}
+.painting:after{background:linear-gradient(0deg,#050a11e6 0%,#080d151c 63%,#05091288 100%)}
+header{position:relative;z-index:1;text-shadow:0 2px 12px #000}
+header .edition{color:#fff4d7}
+nav button,#reset{background:#11151ad9;border-color:#e4cfa65c;backdrop-filter:blur(8px)}
+#scene-stage{width:100%;display:grid;grid-template-columns:minmax(0,1fr);align-items:end;gap:clamp(20px,4vw,60px);margin:clamp(90px,21vh,240px) 0 20px}
+#scene-stage.has-character{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);margin-top:clamp(24px,7vh,90px)}
+#scene-stage article{width:100%;max-width:760px;margin:0;padding:clamp(20px,3vw,36px);background:linear-gradient(130deg,#101927ef,#070c13ed);border:1px solid #c5a87343;border-radius:12px;box-shadow:0 18px 70px #0007}
+#scene-stage h1{font-size:clamp(35px,4.05vw,65px);line-height:1.07;letter-spacing:-.04em;color:#fff1d7}
+#scene-stage .eyebrow{font-size:10px;letter-spacing:.17em;margin-bottom:12px}
+#scene-stage #line{max-width:none;font-size:clamp(16px,1.5vw,21px);line-height:1.6;margin:15px 0;color:#e9e3dd}
+#scene-stage #actions{max-width:none;margin-top:17px;gap:9px}
+#actions button,#actions button:first-child{padding:12px 16px}
+#actions button:first-child:after{padding-left:10px}
+#scene-stage #scarf{width:min(170px,65%);max-height:160px;object-fit:contain}
+#scene-stage #voice{margin:3px 0}
+#scene-stage #warning:empty{display:none}
+#character{justify-self:end;width:min(100%,420px);margin:0;position:relative}
+#character-portrait{width:100%;aspect-ratio:1;border:1px solid #e0bc6e70;border-radius:12px;overflow:hidden;background-color:#141a22;background-repeat:no-repeat;background-size:200% 200%;background-position:0 var(--portrait-row,0%);box-shadow:0 20px 75px #0009}
+#character-name{position:absolute;left:14px;bottom:14px;padding:8px 16px;background:#10151ce8;border:1px solid #d4bb8450;border-radius:5px;color:#fff0d4;font-weight:600;letter-spacing:.07em}
+#character-portrait.talking{animation:mouth-flap .27s steps(1,end) infinite}
+@keyframes mouth-flap{0%,100%{background-position:0 var(--portrait-row,0%)}50%{background-position:100% var(--portrait-row,0%)}}
+footer{color:#ddd3cb;text-shadow:0 1px 5px #000}
+body:not(.memory) #snow{opacity:.2}
+@media(max-width:760px){
+  main{padding:18px 14px}
+  #scene-stage{margin-top:clamp(90px,19vh,220px)}
+  #scene-stage.has-character{grid-template-columns:1fr;margin-top:18px;gap:16px}
+  #character{order:-1;justify-self:center;width:min(66vw,290px)}
+  #scene-stage article{padding:18px}
+  #scene-stage h1{font-size:clamp(31px,7.5vw,48px)}
+}
+@media(prefers-reduced-motion:reduce){#character-portrait.talking{animation:none;background-position:100% var(--portrait-row,0%)}}
