@@ -1,0 +1,77 @@
+// NEHA owns the scenes. Replace the short practice copy with your own writing.
+// An ID is the label before a colon, such as gift. Keep IDs stable when changing text.
+// A choice contains [button text, destination ID, optional list of required facts].
+window.GIFT_STORY = {
+  clues: {
+    scarf: "Tara’s burgundy scarf",
+    photo: "The childhood photograph",
+    time: "The time Dev last saw Tara"
+  },
+  scenes: {
+    gift: {
+      when: "SHIMLA  /  CHRISTMAS EVE", title: "The Fifth Gift",
+      text: "Four of us sit around the Christmas tree. We’ve each opened a gift. Why is there still one left with my name on it?",
+      choices: [["Open the fifth gift", "childhood"]]
+    },
+    childhood: {
+      // NEHA-1: change only the words inside the double quotes on the text line.
+      when: "CHILDHOOD  /  MEMORY", title: "One scarf, two friends",
+      text: "Tara and I share a burgundy scarf on the walk to school.",
+      gain: "scarf", image: "assets/scarf.svg",
+      // Optional. Leave voice empty until the MP3 is in the assets folder.
+      voice: "",
+      choices: [["Return to the cabin", "return"]]
+    },
+    return: {
+      when: "TONIGHT  /  THE CABIN", title: "Kabir goes quiet",
+      text: "My brother is staring at the scarf. I want to know where Isha found it.",
+      choices: [["Start asking questions", "investigate"], ["Replay the memory", "childhood"]]
+    },
+    investigate: {
+      when: "TONIGHT  /  THE CABIN", title: "Who should I ask?",
+      text: "Ask Isha where the gift came from, compare Dev’s account and bring the photograph to Kabir. The notebook keeps your clues.",
+      choices: [
+        ["Ask Isha", "isha"], ["Ask Dev", "dev"], ["Ask Kabir", "kabir"],
+        ["Play the last memory", "memory", ["scarf", "photo", "time", "asked"]]
+      ]
+    },
+    isha: {
+      when: "TONIGHT  /  ISHA", title: "A box of keepsakes",
+      text: "Isha found a picture of Tara and me in a box with the scarf. She wrapped the scarf because she thought I’d want it back.",
+      gain: "photo", choices: [["Back to the room", "investigate"]]
+    },
+    dev: {
+      when: "TONIGHT  /  DEV", title: "The last sighting",
+      text: "Dev describes the last time he saw Tara. I add his account to my notebook.",
+      gain: "time", choices: [["Back to the room", "investigate"]]
+    },
+    kabir: {
+      when: "TONIGHT  /  KABIR", title: "My brother",
+      text: "I need something from Isha’s box to ask him about.",
+      choices: [["Show the photograph", "answer", ["photo"]], ["Back to the room", "investigate"]]
+    },
+    answer: {
+      when: "TONIGHT  /  KABIR", title: "Recognition",
+      text: "Kabir recognises the scarf in the picture. He wants to know exactly which box Isha opened.",
+      flag: "asked", choices: [["Back to the room", "investigate"]]
+    },
+    memory: {
+      when: "LAST CHRISTMAS  /  PRACTICE", title: "The last memory",
+      text: "The three clues and Kabir’s response unlocked this scene. This short rehearsal leaves the story reveal for the authors.",
+      choices: [["Follow the sound", "door"], ["Skip to choices", "choice"]]
+    },
+    door: {
+      when: "LAST CHRISTMAS  /  PRACTICE", title: "At the door",
+      text: "Here the player will act through the final memory. Add the approved interactions before the release.",
+      choices: [["Return to tonight", "choice"]]
+    },
+    choice: {
+      when: "TONIGHT  /  PRACTICE", title: "Three paths",
+      text: "Check each branch. The three buttons are neutral until the ending scripts are ready.",
+      choices: [["Route A", "a"], ["Route B", "b"], ["Route C", "c"]]
+    },
+    a: { when: "TEST ENDING  /  A", title: "Route A reached", text: "Test another ending or restart.", choices: [["Other endings", "choice"]] },
+    b: { when: "TEST ENDING  /  B", title: "Route B reached", text: "Test another ending or restart.", choices: [["Other endings", "choice"]] },
+    c: { when: "TEST ENDING  /  C", title: "Route C reached", text: "Test another ending or restart.", choices: [["Other endings", "choice"]] }
+  }
+};

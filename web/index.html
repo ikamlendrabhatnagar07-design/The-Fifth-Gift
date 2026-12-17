@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#091e29">
+  <title>The Fifth Gift · Workshop</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:,">
+  <script defer src="story.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <div class="painting" aria-hidden="true">
+      <img id="night" src="assets/night.svg" alt="">
+      <div id="snow"></div>
+    </div>
+    <header>
+      <span class="edition"><span class="spark">✧</span> THE FIFTH GIFT</span>
+      <nav aria-label="Game">
+        <button id="book" aria-expanded="false" aria-controls="note">Notebook</button>
+        <button id="sound" aria-pressed="false">Mute</button>
+        <button id="reset">Restart</button>
+      </nav>
+    </header>
+    <article aria-labelledby="title">
+      <div class="eyebrow" id="kicker"></div>
+      <h1 id="title" tabindex="-1">The Fifth Gift</h1>
+      <p id="line" aria-live="polite">If this stays here, check story.js, engine.js and game.js.</p>
+      <img id="scarf" alt="A burgundy scarf with gold stitching" hidden>
+      <button id="voice" hidden>Play narration</button>
+      <aside id="note" aria-live="polite" hidden></aside>
+      <div id="actions"></div>
+      <p id="warning" role="status"></p>
+    </article>
+    <footer><span>WORKSHOP BUILD</span><span id="hint">TAB + ENTER / SELECT</span></footer>
+  </main>
+</body>
+</html>
