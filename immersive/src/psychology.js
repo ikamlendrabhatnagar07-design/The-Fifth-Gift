@@ -30,7 +30,7 @@ export function createPsychology(scene, renderer, player, story) {
             const complete = ['scarf','photo','time','asked']
                 .every(id=>story.hasEvidence(id));
 
-            const target = complete ? 1 : 0;
+            const target = complete && story.stage !== 'ending' ? 1 : 0;
 
             intensity += (target-intensity) *
                 (1-Math.exp(-dt*.18));

@@ -60,6 +60,7 @@ export function createOpening() {
     });
 
     return {
+        setMemoryMix(factor) { music.volume = .16 * factor; },
         get played() { return played; },
         get active() { return active; },
 

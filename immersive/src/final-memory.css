@@ -1,0 +1,85 @@
+/* Scope chapter styles so the cabin, opening and web version keep their own UI. */
+#fg-memory, #fg-fragments {
+    position: fixed; inset: 0; z-index: 218; pointer-events: none;
+    color: #fff5df; font-family: Georgia, serif;
+}
+#fg-fragments, #fg-memory .fm-overlay {
+    display: grid; place-content: center; justify-items: center;
+    text-align: center; padding: 4vw;
+    background: radial-gradient(ellipse at 50% 55%, #242127f2, #080b10fc);
+}
+#fg-fragments p, #fg-memory .fm-text {
+    font-size: clamp(20px, 2.35vw, 35px); line-height: 1.44;
+    max-width: 36ch; text-wrap: balance; margin: .7em 0;
+}
+#fg-memory small, #fg-fragments small, body.fg-past #objective::before {
+    font: 600 11px/1.5 system-ui, sans-serif; letter-spacing: .24em;
+    text-transform: uppercase; color: #f0c88d;
+}
+#fg-memory .fm-overlay {
+    position: absolute; inset: 0;
+    background: linear-gradient(#0a0b10b8, #100d13ed 50%, #0a0b10db);
+    backdrop-filter: blur(5px);
+}
+#fg-memory .fm-thread {
+    width: 44px; height: 1px; background: #d5917e; margin: 20px auto;
+    box-shadow: 0 0 12px #fc9475;
+}
+#fg-memory .fm-keys, #fg-fragments span {
+    color: #decdb9; font: 500 14px/1.55 system-ui, sans-serif;
+}
+#fg-memory .fm-answer {
+    display: flex; align-items: center; gap: 16px; padding: 10px 16px;
+    background: #201c20de; text-align: left; margin: 5px 0;
+    width: min(370px, 84vw); border-left: 2px solid #b77266;
+    font: 17px/1.2 Georgia, serif;
+}
+#fg-memory kbd {
+    border: 1px solid #a78c6e; border-radius: 3px; padding: 4px 8px;
+    color: #ffe3b6; font: 600 13px/1.2 system-ui,sans-serif;
+}
+#fg-memory .fm-note {
+    color: #f4c9a8; margin: 12px auto; max-width: 50ch; font-style: italic;
+    line-height: 1.4; min-height: 1.4em;
+}
+#fg-memory .fm-prompt, #fg-memory .fm-return {
+    position: absolute; bottom: 13%; left: 50%; transform: translateX(-50%);
+    text-align: center; padding: 14px 23px; max-width: 90vw; width: max-content;
+    background: #100e12eb; border: 1px solid #977961a8;
+    font-size: clamp(15px, 1.3vw, 20px); box-shadow: 0 5px 24px #100c0e88;
+}
+#fg-memory .fm-prompt kbd { margin-right: 12px }
+#fg-memory .fm-fill {
+    position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+    background: #f2c780; transform: scaleX(0); transform-origin: left;
+}
+#fg-memory .fm-return { line-height: 1.7 }
+#fg-memory .fm-return small { display: block; margin-bottom: 6px }
+body.fg-past #game { filter: saturate(.56) contrast(1.06) }
+body.fg-past #objective {
+    max-width: min(450px,85vw); font-size: clamp(15px, 1.15vw, 19px);
+    letter-spacing: .02em; line-height: 1.42; z-index: 12; color: #ffefd7;
+    background: linear-gradient(90deg,#100e13eb,#121218ad);
+    border-left: 3px solid #cc7d65; padding: 13px 19px;
+}
+body.fg-past #objective::before {
+    content: 'Last Christmas   /   ' attr(data-beat); display: block; margin-bottom: 5px;
+}
+body.fg-reading :is(#objective,#interaction,#crosshair) {visibility:hidden}
+#fg-journal h1 {font-size:clamp(24px,4.3vh,40px);letter-spacing:.04em;margin:6px 0}
+#fg-journal > div {padding:clamp(10px,3vh,30px)!important}
+#fg-journal > div > div {padding:1.2vh 0!important}
+#fg-journal p {margin:.7vh 0;line-height:1.2}
+@media (max-height:550px) {
+    #fg-journal {font-size:13px}
+    #fg-journal > div > div p {display:none}
+    #fg-memory .fm-answer {padding:5px 12px}
+    #fg-memory .fm-overlay {padding:1vh 4vw}
+    #fg-memory .fm-thread {margin:5px auto}
+    #fg-memory .fm-text {font-size:18px;margin:6px 0}
+    #fg-memory .fm-note {margin:4px}
+}
+@media (prefers-reduced-motion:no-preference) {
+    #game {transition:filter 1.3s ease}
+    #fg-memory .fm-text, #fg-memory .fm-return {animation:openingFade .45s both}
+}
