@@ -1,0 +1,106 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    overflow: hidden;
+    background: #080909;
+    color: #eee5d7;
+    font-family: Georgia, serif;
+}
+
+#game {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+}
+
+#start-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(
+        ellipse at center,
+        rgba(20, 14, 10, 0.35),
+        rgba(0, 0, 0, 0.94)
+    );
+    text-align: center;
+    z-index: 10;
+}
+
+.eyebrow {
+    font-size: 11px;
+    letter-spacing: 7px;
+    color: #bd9b70;
+}
+
+h1 {
+    font-size: clamp(40px, 7vw, 100px);
+    font-weight: 400;
+    letter-spacing: 12px;
+    margin: 25px 0;
+}
+
+.subtitle {
+    font-style: italic;
+    color: #b5aaa0;
+}
+
+button {
+    margin-top: 40px;
+    padding: 16px 35px;
+    border: 1px solid #9e805d;
+    background: rgba(20, 15, 10, 0.6);
+    color: #eee5d7;
+    letter-spacing: 4px;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #9e805d;
+    color: #080909;
+}
+
+.controls {
+    margin-top: 30px;
+    font-size: 11px;
+    color: #888;
+    letter-spacing: 2px;
+}
+
+#crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    background: #fff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+#objective {
+    position: fixed;
+    top: 30px;
+    left: 30px;
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+
+#interaction {
+    position: fixed;
+    bottom: 20%;
+    width: 100%;
+    text-align: center;
+    letter-spacing: 3px;
+}
+
+[hidden] {
+    display: none !important;
+}

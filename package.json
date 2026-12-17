@@ -1,0 +1,29 @@
+{
+  "name": "the-fifth-gift",
+  "version": "1.0.0",
+  "description": "",
+  "main": "tests.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "vite --open /immersive/",
+    "build": "vite build immersive --outDir ../dist"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ikamlendrabhatnagar07-design/The-Fifth-Gift.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/ikamlendrabhatnagar07-design/The-Fifth-Gift/issues"
+  },
+  "homepage": "https://github.com/ikamlendrabhatnagar07-design/The-Fifth-Gift#readme",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}
