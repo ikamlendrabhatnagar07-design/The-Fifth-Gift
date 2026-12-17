@@ -102,7 +102,7 @@ const storyEngine = createStoryEngine();
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine);
 const journal = createJournal(player, storyEngine, () => !investigation.active);
-const investigation = createInvestigation(camera, player, cast, storyEngine, journal);
+const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene);
 
 start.addEventListener('click', () => {
     if (!opening.played) {
@@ -172,6 +172,7 @@ renderer.setAnimationLoop((now) => {
 
     renderer.render(scene, camera);
 });
+
 
 
 
