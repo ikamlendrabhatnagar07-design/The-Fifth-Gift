@@ -1,3 +1,5 @@
+import { createWashroomEncounter } from './washroom-encounter.js';
+
 import {createCakeMemory} from './cake-memory.js';
 if (import.meta.env.DEV) {
     window.addEventListener('error', e => {
@@ -5,7 +7,7 @@ if (import.meta.env.DEV) {
         const label = document.createElement('pre');
         label.id = 'fg-runtime-error';
         label.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#321;color:white;padding:10px;white-space:pre-wrap;pointer-events:none';
-        label.textContent = e.message + ' • ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
+        label.textContent = e.message + ' â€¢ ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
         document.body.append(label);
     });
 }
@@ -159,6 +161,21 @@ const childhood = createWalkHome({
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine, childhood);
 const journal = createJournal(player, storyEngine, () => !cakeMemory.active && !celebration.seated && !childhood.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
+
+    const washroomEncounter = createWashroomEncounter({
+        scene,
+        camera,
+        player,
+        story: storyEngine,
+        journal,
+        cast,
+        dialogue
+    });
+
+
+
+
+
 const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene, childhood);
 const psychology = createPsychology(scene, renderer, player, storyEngine);
 const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
@@ -185,11 +202,11 @@ if (photoTest && !memoryTest && !endingsTest) {
     storyEngine.collect('scarf');
     camera.position.set(-2.10,1.7,-1.58);
     camera.lookAt(-1.5,1.36,-3.3);
-    start.textContent = 'LOADING ISHA…';
+    start.textContent = 'LOADING ISHAâ€¦';
     start.disabled = true;
     const desc=menu.querySelector('.subtitle');
     desc.textContent = 'Isha has something for you.';
-    menu.querySelector('.controls').textContent = 'W to walk  ·  A / D to steer  ·  C for camera';
+    menu.querySelector('.controls').textContent = 'W to walk  Â·  A / D to steer  Â·  C for camera';
     const since=performance.now();
     function readyToPlay(){
         if(!cast.characters.isha && performance.now()-since<12000){
@@ -223,7 +240,7 @@ const cakeMemory=createCakeMemory({scene,camera,player,renderer,opening,sound,ca
 window.addEventListener('cafe-return',event=>{
     cafeResponses.splice(0,cafeResponses.length,...event.detail.answers);
     if(event.detail.preview){
-        menu.querySelector('.controls').textContent='Café memory complete · Click to replay';
+        menu.querySelector('.controls').textContent='CafÃ© memory complete Â· Click to replay';
         player.controls.unlock();menu.hidden=false;
         return;
     }
@@ -233,8 +250,8 @@ window.addEventListener('cafe-return',event=>{
     objective.hidden=false;crosshair.hidden=false;
 });
 if(dinnerTest||cakePreview){
-    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÉ';
-    menu.querySelector('.controls').textContent='E to continue  ·  1 / 2 / 3 to choose';
+    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÃ‰';
+    menu.querySelector('.controls').textContent='E to continue  Â·  1 / 2 / 3 to choose';
 }
 if (bedsideCheck) {
     start.textContent = 'TEST MEDICATION';
@@ -366,7 +383,7 @@ start.addEventListener('click', () => {
         childhood.begin();
         if (document.body.requestPointerLock) player.controls.lock();
         menu.querySelector('.subtitle').textContent = 'Some memories are better left unopened.';
-        menu.querySelector('.controls').textContent = 'WASD · Mouse · E to interact · ESC to pause';
+        menu.querySelector('.controls').textContent = 'WASD Â· Mouse Â· E to interact Â· ESC to pause';
         return;
     }
     if (!photoTest && !endingsTest && !memoryTest && !opening.played) {
@@ -408,7 +425,7 @@ player.controls.addEventListener('unlock', () => {
     menu.hidden = false;
     crosshair.hidden = true;
     objective.hidden = true;
-    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÉ':'RESUME GAME';
+    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÃ‰':'RESUME GAME';
 });
 
 window.addEventListener('resize', () => {
@@ -592,14 +609,18 @@ renderer.setAnimationLoop((now) => {
         if (childhood.paused) return;
         childhood.tick(elapsed);
         if (childhood.cabinVisible) {
-            cast.update(dt, true);
+        
+    
+    cast.update(dt, true);
             details.update(dt, now);
             renderer.render(scene, perspective.update(dt));
         }
         return;
     }
 
-    if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+
+    if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active && !washroomEncounter.active) player.update(dt);
+    washroomEncounter.update(dt);
     avani.update(dt);
     dialogue.update();
     giftInteraction.update();
@@ -679,3 +700,4 @@ renderer.setAnimationLoop((now) => {
         distressView(celebration.getCamera(dt,perspective.update(dt)),dt)
     );
 });
+

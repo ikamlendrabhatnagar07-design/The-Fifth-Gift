@@ -62,9 +62,11 @@ export function createDialogue(camera, player, cast, story) {
     let index = 0;
     let groupActive = false;
     let timer = null;
+    let scripted = false;
+    let scriptedComplete = null;
 
     function animate(name, talking) {
-        const seated = cast.characters.isha?.position.y > .2;
+        const seated = !scripted && cast.characters.isha?.position.y > .2;
 
         if (name === 'Dev')
             cast.playDev?.(talking ? 'Idle Talking' : 'Standing 02');
@@ -109,6 +111,24 @@ export function createDialogue(camera, player, cast, story) {
         }
     }
 
+    function playScripted(lines, onComplete = () => {}) {
+        if (active || !lines.length) return false;
+
+        scripted = true;
+        scriptedComplete = onComplete;
+        groupActive = false;
+        sequence = lines;
+        index = 0;
+        active = true;
+
+        player.resetMovement?.();
+        panel.hidden = false;
+        prompt.hidden = true;
+
+        showLine();
+        return true;
+    }
+
     function next() {
         clearTimeout(timer);
 
@@ -127,6 +147,17 @@ export function createDialogue(camera, player, cast, story) {
             panel.hidden = true;
             story.advance('arrival');
             objective.textContent = 'Open the fifth gift';
+            return;
+        }
+
+        if (scripted) {
+            scripted = false;
+            active = false;
+            panel.hidden = true;
+
+            const done = scriptedComplete;
+            scriptedComplete = null;
+            done?.();
             return;
         }
 
@@ -151,6 +182,11 @@ export function createDialogue(camera, player, cast, story) {
     window.addEventListener('keydown', e => {
         if(e.code !== 'KeyE' || e.repeat) return;
         if(!player.controls.isLocked) return;
+        if (scripted && active) {
+            next();
+            return;
+        }
+
         if(story.stage !== 'arrival') return;
 
         if(active) {
@@ -185,6 +221,7 @@ export function createDialogue(camera, player, cast, story) {
 
     return {
         get active() { return active; },
+        playScripted,
 
         update() {
             if(story.stage !== 'arrival') {
