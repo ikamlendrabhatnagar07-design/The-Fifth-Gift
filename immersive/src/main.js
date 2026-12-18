@@ -1,3 +1,4 @@
+import { createBurnedJournalReader } from './burned-journal-reader.js';
 import { createWashroomEncounter } from './washroom-encounter.js';
 import { createBurnedDiary } from './attic-burned-diary.js';
 import { createAtticKabir } from './attic-kabir.js';
@@ -302,6 +303,14 @@ const burnedDiary=createBurnedDiary(
     attic,camera,player,sound,storyEngine
 );
 
+const burnedJournalReader=createBurnedJournalReader({
+    camera,
+    player,
+    story:storyEngine,
+    sound
+});
+
+
 
 
 
@@ -350,7 +359,28 @@ window.addEventListener('keydown',event=>{
 },true);
 
 
+
+const burnedPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('burned')==='1';
+
+if(burnedPreview){
+    start.textContent='PLAY BURNT JOURNAL';
+}
+
 start.addEventListener('click', () => {
+
+    if(burnedPreview){
+        burnedDiary.recoverForPreview();
+        player.placeUpstairs(-2.4,-4.4);
+        camera.lookAt(-2.4,4.5,-5.5);
+        player.resetMovement();
+        menu.hidden=true;
+        sound.start();
+        burnedJournalReader.open();
+        return;
+    }
+
 
     if(journalPreview){
 
@@ -950,9 +980,61 @@ renderer.setAnimationLoop((now) => {
     }
 
 
+    
+    if(burnedPreview && burnedJournalReader.active){
+        burnedJournalReader.update(dt);
+        menu.hidden=true;
+        objective.hidden=true;
+        crosshair.hidden=true;
+        renderer.render(scene,camera);
+        return;
+    }
+
     // Continue the old journal chapter downstairs.
+
+    
     if(burnedDiary.collected && !player.inAttic &&
         !atticHatch.climbing){
+
+        if(burnedJournalReader.completed){
+            objective.hidden=true;
+
+            if(player.controls.isLocked){
+                player.update(dt);
+            }
+
+            rooms.update(dt);
+            upstairs.update(dt);
+            windows.update(dt,now);
+            drapes.update(now);
+            details.update(dt,now);
+
+            renderer.render(scene,camera);
+            return;
+        }
+
+        if(burnedJournalReader.active){
+            burnedJournalReader.update(dt);
+            objective.hidden=true;
+            crosshair.hidden=true;
+            renderer.render(scene,camera);
+            return;
+        }
+
+        const inBedroom=
+            camera.position.y>4.8 &&
+            camera.position.y<6.5 &&
+            camera.position.x<-.65 &&
+            camera.position.x>-5.7 &&
+            camera.position.z<-3.8 &&
+            camera.position.z>-6.8;
+
+        if(inBedroom){
+            burnedJournalReader.open();
+            renderer.render(scene,camera);
+            return;
+        }
+
 
         if(player.controls.isLocked){
             player.update(dt);

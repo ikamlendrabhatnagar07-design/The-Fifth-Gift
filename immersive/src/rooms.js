@@ -813,7 +813,21 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         ball(door,.038,d.width-.12,1.02,side*.076,brass);
     }
     const doorCollider=solid(door);
+    
     let open=false,target=d.closedYaw;
+
+    door.userData.scriptedDoor = {
+        setOpen(value) {
+            open = Boolean(value);
+            target = open ? d.openYaw : d.closedYaw;
+        },
+
+        get isOpen() {
+            return open &&
+                Math.abs(door.rotation.y - d.openYaw) < .08;
+        }
+    };
+    
     const ray=new THREE.Raycaster(),center=new THREE.Vector2(0,0);
     function interact(event){
         if(!getControls().isLocked||event.button!==0)return;

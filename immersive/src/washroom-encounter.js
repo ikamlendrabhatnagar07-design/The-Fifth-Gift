@@ -105,7 +105,21 @@ export function createWashroomEncounter({
                 elapsed = 0;
                 objective.hidden = true;
                 player.resetMovement?.();
-                fatigue.start();
+                
+    cast.controlIsha(true);
+
+    if (isha) {
+        isha.position.set(doorX, B.base + .02, -4.05);
+        isha.rotation.y = 0;
+        isha.updateMatrixWorld(true);
+    }
+
+    if (door) {
+        door.setOpen(false);
+    }
+
+    fatigue.start();
+
                 return;
             }
 
@@ -153,7 +167,20 @@ export function createWashroomEncounter({
                 return;
             }
 
-            if (!isha || !door) return;
+            
+    // ISHA_BATHROOM_POSITION_LOCK
+    if (
+        isha &&
+        ['fatigue','thought','prepare-bathroom','approach']
+            .includes(phase)
+    ) {
+        isha.position.set(doorX, B.base + .02, -4.05);
+        isha.rotation.y = 0;
+        isha.updateMatrixWorld(true);
+    }
+
+    if (!isha || !door) return;
+    
 
             if (phase === 'approach') {
                 const distance = Math.hypot(
@@ -186,7 +213,7 @@ export function createWashroomEncounter({
             }
 
             if (phase === 'stepping-out') {
-                const target = route[1];
+                const target = route[0];
                 const delta = target.clone().sub(isha.position);
                 const distance = delta.length();
 
@@ -210,7 +237,7 @@ export function createWashroomEncounter({
                     washroomDialogue,
                     () => {
                         phase = 'departure';
-                        waypoint = 2;
+                        waypoint = 1;
                         cast.playIsha('Walk Formal');
                     }
                 );

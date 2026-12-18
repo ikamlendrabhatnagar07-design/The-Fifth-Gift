@@ -323,6 +323,18 @@ export function createSound(camera,scene) {
     return {
         start,
         setAtticMode,
+
+        setJournalQuiet(value){
+            if(value){
+                music.setVolume(0);
+                fire.setVolume(0);
+                wind.setVolume(.35);
+            }else{
+                music.setVolume(.22*memoryMix);
+                fire.setVolume(.65*cabinLevel);
+                wind.setVolume(.35*cabinLevel);
+            }
+        },
         atticScare,
         avaniGasp,
         diaryImpact,
