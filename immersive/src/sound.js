@@ -4,6 +4,14 @@ export function createSound(camera,scene) {
     const listener=new THREE.AudioListener();
     camera.add(listener);
 
+    const distressFilter=listener.context.createBiquadFilter();
+
+    distressFilter.type='lowpass';
+    distressFilter.frequency.value=20000;
+    distressFilter.Q.value=.45;
+
+    listener.setFilter(distressFilter);
+
     const loader=new THREE.AudioLoader();
     const music=new THREE.Audio(listener);
     const fire=new THREE.PositionalAudio(listener);
@@ -29,6 +37,10 @@ export function createSound(camera,scene) {
     wind.setRefDistance(1.5);
 
     let started=false, memoryMix=1;
+    let distressed=false, amountNow=0, paused=false;
+    const cue=createUneaseScore(listener);
+    const scoreGain=listener.context.createGain();
+    music.setFilter(scoreGain);
 
     function start() {
         if(started)return;
@@ -51,8 +63,95 @@ export function createSound(camera,scene) {
         }
     }
 
-    return {start, setMemoryMix(factor) {
+    return {
+        start,
+
+        pauseScore(value) {
+            paused=value;
+            cue(amountNow,paused);
+        },
+        setDistress(value){
+            const amount=THREE.MathUtils.clamp(value,0,1);
+            amountNow=amount;
+            cue(amount,paused);
+            if(distressed !== (amount>0)) {
+                distressed=amount>0;
+                scoreGain.gain.setTargetAtTime(distressed?0:1,listener.context.currentTime,distressed?.19:.65);
+            }
+
+            const frequency=20000*
+                Math.pow(650/20000,amount);
+
+            distressFilter.frequency.setTargetAtTime(
+                frequency,
+                listener.context.currentTime,
+                .15
+            );
+        },
+
+        setMemoryMix(factor) {
         memoryMix = factor;
         if (music.buffer) music.setVolume(.22 * factor);
     }};
+}
+
+// Original D minor cue and two-part heartbeat. Generated once, no audio downloads.
+function createUneaseScore(listener) {
+    const ctx = listener.context;
+    const sr = 22050, tau = 2 * Math.PI;
+    const make = seconds => ctx.createBuffer(1, Math.round(seconds * sr), sr);
+    const pad = make(24), pulse = make(.8);
+    const a = pad.getChannelData(0), b = pulse.getChannelData(0);
+    // A slow bowed fifth, with a close minor second in the upper voice.
+    for (let i=0; i<a.length; i++) {
+        const t=i/sr, w=t*tau, swell=.66-.24*Math.cos(w/8);
+        a[i]=swell*(.075*Math.sin(73.4166666667*w+.22*Math.sin(w/6))
+             +.043*Math.sin(110*w)+.026*Math.sin(146.875*w))
+             +.013*(1-Math.cos(w/12))*Math.sin(155.5833333333*w);
+    }
+    for (const [start,hz] of [[0,293.66],[3,220],[6,349.23],[8,329.63],
+                                [12,293.66],[16,233.08],[19,220],[21,277.18]]) {
+        for(let i=0;i<sr*6;i++) {
+            const t=i/sr, p=t*tau*hz;
+            a[(start*sr+i)%a.length]+=.05*(1-Math.exp(-12*t))*Math.exp(-1.1*t)*
+                (1-t/6)*(Math.sin(p)+.24*Math.sin(2.003*p)+.09*Math.sin(3.01*p));
+        }
+    }
+    for (const [at,hz,g] of [[0,56,.28],[.195,76,.18]]) {
+        for(let i=0;i<sr*.18;i++) {
+            const t=i/sr, p=tau*(hz*t+.75*(1-Math.exp(-48*t)));
+            b[Math.round(at*sr)+i]+=g*(1-Math.exp(-290*t))*Math.exp(-28*t)*
+                (1-t/.18)*(Math.sin(p)+.34*Math.sin(2*p));
+        }
+    }
+    const bus=ctx.createGain();
+    bus.gain.value=0;
+    bus.connect(listener.getInput());
+    function loop(buffer) {
+        const src=ctx.createBufferSource();
+        src.buffer=buffer;
+        src.loop=true;
+        src.connect(bus);
+        src.start();
+        return src;
+    }
+    let bed,beat,last=-1;
+    return (amount,paused) => {
+        if(amount>0 && !beat) {
+            bed=loop(pad);
+            beat=loop(pulse);
+        }
+        if(!beat) return;
+        const value=paused ? 0 : amount;
+        if(value===last && amount>0) return;
+        last=value;
+        const now=ctx.currentTime;
+        bus.gain.setTargetAtTime(value>0 ? .44+.46*value : 0,now,value>0?.25:.055);
+        beat.playbackRate.setTargetAtTime(1+.55*value,now,.24);
+        if(amount===0) {
+            bed.stop(now+.45);
+            beat.stop(now+.45);
+            bed=beat=null;
+        }
+    };
 }

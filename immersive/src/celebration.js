@@ -464,7 +464,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
             );
 
             if(preferred)voice.voice=preferred;
-            window.speechSynthesis.speak(voice);
+            void (voice);
         }
     }
 

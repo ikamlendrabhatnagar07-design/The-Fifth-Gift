@@ -9,6 +9,13 @@ export function createPlayer(camera, colliders) {
     );
 
     const keys = new Set();
+
+    let distress=0;
+    let wobbleTime=0;
+
+    const reducedMotion=window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    );
     const velocity = new THREE.Vector3();
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
@@ -267,12 +274,22 @@ export function createPlayer(camera, colliders) {
         const sprint =
             keys.has('ShiftLeft') || keys.has('ShiftRight');
 
-        const speed = sprint ? 4.2 : 2.6;
+        wobbleTime+=dt;
+
+        const speed=(sprint && distress<.35?4.2:2.6)
+            *(1-distress*.42);
 
         direction.normalize().multiplyScalar(speed);
 
+        if(direction.lengthSq()>.001){
+            direction.addScaledVector(
+                right,
+                Math.sin(wobbleTime*3.4)*distress*.65
+            );
+        }
+
         velocity.lerp(
-            direction, 1 - Math.exp(-12 * dt)
+            direction, 1 - Math.exp(-(12-distress*8)*dt)
         );
 
         const x = camera.position.x + velocity.x * dt;
@@ -294,7 +311,7 @@ export function createPlayer(camera, colliders) {
 
         const space = keys.has('Space');
 
-        if (jumpRequested && space && !jumpHeld &&
+        if (distress<.55 && jumpRequested && space && !jumpHeld &&
             jumpHeight <= 0.001) {
             jumpVelocity = 3.4;
         }
@@ -345,6 +362,9 @@ export function createPlayer(camera, colliders) {
     }
 
     return {
+        setDistress(value){
+            distress=THREE.MathUtils.clamp(value,0,1);
+        },
         placeUpstairs(x, z) {
             level = 3.85;
             jumpHeight = 0;

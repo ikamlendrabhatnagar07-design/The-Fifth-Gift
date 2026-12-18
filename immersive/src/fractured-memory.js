@@ -1,4 +1,4 @@
-﻿export function createFracturedMemory(player, story, journal, investigation) {
+export function createFracturedMemory(player, story, journal, investigation) {
     let elapsed = 0;
     let active = false;
     let index = 0;
@@ -77,7 +77,9 @@
                 const complete = ['scarf','photo','asked']
                     .every(id => story.hasEvidence(id));
 
-                if(complete) story.advance('investigation');
+                if(complete){
+                    story.advance('investigation');
+                }
             }
 
             if(story.stage !== 'fractured' || active) return;

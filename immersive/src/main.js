@@ -1,5 +1,19 @@
+if (import.meta.env.DEV) {
+    window.addEventListener('error', e => {
+        if (!e.message || document.getElementById('fg-runtime-error')) return;
+        const label = document.createElement('pre');
+        label.id = 'fg-runtime-error';
+        label.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#321;color:white;padding:10px;white-space:pre-wrap;pointer-events:none';
+        label.textContent = e.message + ' • ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
+        document.body.append(label);
+    });
+}
 import { createCelebration } from './celebration.js';
 import { createPostMedication } from './post-medication.js';
+import { createMedicationInteraction } from './medication-interaction.js';
+import { createMedicationProps } from './medication-props.js';
+import { createMedicationDistress } from './medication-distress.js';
+import { createStoragePhysics } from './storage-physics.js';
 import { createWalkHome } from './walk-home/walk.js';
 // The Fifth Gift | Three endings 10
 import { createEndings } from './endings.js';
@@ -199,7 +213,27 @@ if (photoTest && !memoryTest && !endingsTest) {
     start.textContent = 'TEST FINAL MEMORY';
 }
 
+const bedsideCheck = import.meta.env.DEV && new URLSearchParams(location.search).get('bedside') === '1';
+if (bedsideCheck) {
+    start.textContent = 'TEST MEDICATION';
+    menu.querySelector('.controls').textContent = 'Press F once beside the bottles';
+}
 start.addEventListener('click', () => {
+    if (bedsideCheck) {
+        if (storyEngine.stage === 'arrival') {
+            for (const id of ['arrival','gift','scarf','memory']) storyEngine.advance(id);
+            storyEngine.collect('scarf');
+            storyEngine.collect('photo');
+            distressConversationPlayed = true;
+            const tray = medicationProps.tray.position;
+            player.placeUpstairs(tray.x + .89, tray.z + .07);
+            camera.lookAt(tray.x, tray.y + .075, tray.z);
+            medicationDistress.start();
+        }
+        sound.start();
+        player.controls.lock();
+        return;
+    }
     if (medicationTest &&
         new URLSearchParams(location.search).has('kitchenTest')) {
 
@@ -310,12 +344,137 @@ window.addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
 });
 
+const storagePhysics=createStoragePhysics(
+    scene,camera,player,
+    ()=>!dialogue.active &&
+        !giftInteraction.active &&
+        !journal.active &&
+        !investigation.active &&
+        !fracturedMemory.active &&
+        !finalMemory.active &&
+        !epilogue.active,
+    playerColliders
+);
+
+const medicationProps = createMedicationProps(scene);
+
+const medicationDistress = createMedicationDistress(renderer, player);
+
+let distressConversationTime=0;
+let distressConversationPlayed=false;
+
+const distressSubtitle=document.createElement('div');
+
+distressSubtitle.style.cssText=`
+    position:fixed;
+    bottom:10%;
+    left:10%;
+    width:80%;
+    text-align:center;
+    color:#fff0df;
+    font:22px Georgia;
+    text-shadow:0 2px 8px black;
+    pointer-events:none;
+    z-index:90;
+`;
+
+distressSubtitle.hidden=true;
+document.body.appendChild(distressSubtitle);
+
+function updateDistressConversation(dt){
+    if(distressConversationPlayed)return false;
+
+    if(!player.controls.isLocked)return true;
+
+    distressConversationTime+=dt;
+    player.resetMovement();
+
+    distressSubtitle.hidden=false;
+
+    if(distressConversationTime<2.5){
+        distressSubtitle.hidden=true;
+    }else if(distressConversationTime<5.5){
+        cast.setAttention('kabir','avani');
+        distressSubtitle.textContent=
+            "Kabir: Avani, what happened?";
+    }else if(distressConversationTime<8){
+        cast.setAttention('isha','avani');
+        distressSubtitle.textContent=
+            "Isha: Are you okay?";
+    }else if(distressConversationTime<10.5){
+        cast.setAttention('dev','avani');
+        distressSubtitle.textContent=
+            "Dev: What's wrong?";
+    }else if(distressConversationTime<13.5){
+        cast.setAttention('avani','avani');
+        distressSubtitle.textContent=
+            "Avani: I don't feel good.";
+    }else{
+        distressSubtitle.hidden=true;
+        distressConversationPlayed=true;
+        cast.clearAttention();
+        return false;
+    }
+
+    return true;
+}
+
+
+
+const medicationInteraction = createMedicationInteraction({
+    onTaken: startBedroom,
+    props: medicationProps,
+    camera,
+    player,
+    story: storyEngine,
+    distress: medicationDistress,
+    canInteract: () =>
+        !dialogue.active &&
+        !giftInteraction.active &&
+        !childhood.active &&
+        !journal.active &&
+        !investigation.active &&
+        !fracturedMemory.active &&
+        !finalMemory.active &&
+        !epilogue.active
+});
+
+
+
+let christmasStarted = false;
+
+let introMix=1;
+player.controls.addEventListener('unlock', () => sound.pauseScore(true));
+player.controls.addEventListener('lock', () => sound.pauseScore(false));
+function startBedroom() {
+    if (christmasStarted) return;
+    christmasStarted = true;
+    postMedication.begin();
+    objective.hidden = crosshair.hidden = true;
+    document.querySelector('#interaction').hidden = true;
+    cast.clearAttention?.();
+    player.setDistress(0);
+    avani.setDistress?.(0);
+    sound.setDistress?.(0);
+}
+
 let previous = performance.now();
 
 renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+    if (medicationDistress.active || postMedication.active) {
+        introMix=Math.max(0,introMix-dt*3);
+        opening.setMemoryMix(introMix);
+    } else if (christmasStarted && introMix<1) {
+        introMix=Math.min(1,introMix+dt*.35);
+        opening.setMemoryMix(introMix);
+    }
+    if (!postMedication.active && !christmasStarted &&
+        (medicationInteraction.active || (medicationDistress.active && distressConversationPlayed))) {
+        medicationInteraction.update(elapsed);
+    }
     if (postMedication.active) {
         postMedication.update(dt);
         details.update(dt, now);
@@ -336,19 +495,67 @@ renderer.setAnimationLoop((now) => {
         return;
     }
 
-    if (!celebration.seated && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+    if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
     avani.update(dt);
     dialogue.update();
     giftInteraction.update();
-    if (!medicationTest) investigation.update();
-    if (!medicationTest) psychology.update(dt);
-    if (!medicationTest) fracturedMemory.update(dt);
-    finalMemory.update(dt);
-    epilogue.update(dt);
+    if (!christmasStarted && !medicationTest) investigation.update();
+    if (
+        !christmasStarted && !medicationTest && storyEngine.stage === 'investigation' &&
+        storyEngine.hasEvidence('photo') &&
+        !investigation.active &&
+        !childhood.active &&
+        !journal.active &&
+        !memoryTest &&
+        !endingsTest &&
+        player.controls.isLocked &&
+        medicationDistress.phase === 'idle'
+    ) {
+        medicationDistress.start();
+    }
+
+    if (medicationDistress.active) {
+        medicationDistress.update(dt);
+        sound.setDistress(medicationDistress.intensity);
+        player.setDistress(medicationDistress.intensity);
+        const concernScene=updateDistressConversation(dt);
+        if (postMedication.active) {
+            renderer.render(scene,camera);
+            return;
+        }
+
+
+        avani.setDistress?.(medicationDistress.intensity);
+        
+
+        objective.textContent = concernScene
+            ? 'Something feels wrong...'
+            : medicationDistress.phase === 'recovery' ? '' : medicationDistress.intensity < 0.4
+            ? 'Something feels wrong...'
+            : 'Find your medication upstairs';
+    } else if (medicationDistress.phase === 'idle') {
+        if (!christmasStarted && !medicationTest) psychology.update(dt);
+    } else {
+        if (postMedication.active) {
+            renderer.render(scene,camera);
+            return;
+        }
+        player.setDistress(0);
+        avani.setDistress?.(0);
+        sound.setDistress?.(0);
+    }
+    if (!christmasStarted && !medicationTest && !medicationDistress.active) {
+        fracturedMemory.update(dt);
+    }
+    if (!christmasStarted && !medicationTest) {
+        finalMemory.update(dt);
+        epilogue.update(dt);
+    }
     footprints.update();
     cast.update(dt, dialogue.active || giftInteraction.active || journal.active || investigation.active || fracturedMemory.active || finalMemory.active || epilogue.active || !player.controls.isLocked);
     rooms.update(dt);
     celebration.update(dt);
+    storagePhysics.update(dt);
     exterior.update(dt);
     details.update(dt, now);
     library.update(now);

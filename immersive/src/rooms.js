@@ -85,13 +85,50 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     function base(name,cfg,hasSink=false){
         const g=group(name,cfg),w=cfg.width,d=cfg.depth,h=cfg.height;
         box(g,w-.04,.08,d-.07,0,.075,0,trim);
-        box(g,w,hasSink?.64:.76,d,0,hasSink?.40:.46,0,sage);
+        // Hollow cabinet construction
+        const bh=hasSink?.64:.76;
+        const by=hasSink?.40:.46;
+        const t=.035;
+
+        for(const side of [-1,1]){
+            box(g,t,bh,d,side*(w/2-t/2),by,0,sage);
+        }
+
+        box(g,w-2*t,bh,t,0,by,-d/2+t/2,sage);
+        box(g,w-2*t,t,d,0,by-bh/2+t/2,0,wood);
+
+        if(!hasSink){
+            box(g,w-2*t,t,d-.04,0,.43,-.01,oak);
+        }
+
         const n=w>1?2:1;
+
         for(let i=0;i<n;i++){
-            const x=(i-(n-1)/2)*w/n,ww=w/n-.035;
-            box(g,ww,hasSink?.56:.66,.036,x,hasSink?.41:.46,d/2+.012,wood);
-            box(g,ww-.095,hasSink?.45:.55,.021,x,hasSink?.41:.46,d/2+.033,oak);
-            pull(g,x,hasSink?.60:.70,d/2+.053);
+            const x=(i-(n-1)/2)*w/n;
+            const ww=w/n-.035;
+            const side=i===0?-1:1;
+            const hingeX=x+side*ww/2;
+            const hinge=new THREE.Group();
+
+            hinge.position.set(hingeX,0,d/2+.012);
+            g.add(hinge);
+
+            const localX=x-hingeX;
+
+            box(hinge,ww,hasSink?.56:.66,.036,
+                localX,hasSink?.41:.46,0,wood);
+
+            box(hinge,ww-.095,hasSink?.45:.55,.021,
+                localX,hasSink?.41:.46,.021,oak);
+
+            pull(hinge,localX,hasSink?.60:.70,.041);
+
+            hinge.userData.storageDoor={
+                label:name,
+                target:0,
+                angle:side*Math.PI*.48,
+                width:ww
+            };
         }
         if(hasSink)box(g,.69,.15,.04,0,.79,d/2+.015,ceramic);
         if(!hasSink)box(g,w+.025,.06,d+.035,0,h-.03,0,oak);
@@ -110,7 +147,82 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         }
         solid(g);return g;
     }
-    base('Farmhouse sink cabinet',K.sink,true);base('Preparation cabinet',K.prep);base('Kitchen cupboard',K.cupboard);
+    base('Farmhouse sink cabinet',K.sink,true);{
+        const cfg=K.prep;
+        const g=group('Preparation drawers',cfg);
+        const w=cfg.width,d=cfg.depth,h=cfg.height;
+
+        // Cabinet frame.
+        box(g,w-.04,.08,d-.07,0,.075,0,trim);
+
+        for(const side of [-1,1]){
+            box(g,.035,.76,d,
+                side*(w/2-.0175),.46,0,sage);
+        }
+
+        box(g,w-.07,.76,.035,0,.46,-d/2+.0175,sage);
+        box(g,w+.025,.06,d+.035,0,h-.03,0,oak);
+
+        // Three independently sliding drawers.
+        for(let i=0;i<3;i++){
+
+            const y=.24+i*.245;
+            const drawer=new THREE.Group();
+
+            drawer.position.set(0,y,0);
+            g.add(drawer);
+
+            const dw=w-.075;
+            const dd=d-.09;
+
+            box(drawer,w-.025,.225,.036,
+                0,0,d/2+.012,wood);
+
+            box(drawer,w-.11,.155,.021,
+                0,0,d/2+.033,oak);
+
+            pull(drawer,0,0,d/2+.053);
+
+            // Hollow drawer tray.
+            box(drawer,dw,.025,dd,0,-.09,-.015,oak);
+
+            for(const side of [-1,1]){
+                box(drawer,.025,.15,dd,
+                    side*(dw/2-.0125),-.015,-.015,wood);
+            }
+
+            box(drawer,dw,.15,.025,
+                0,-.015,-dd/2,wood);
+
+            // Searchable everyday objects.
+            if(i===2){
+                for(let j=0;j<3;j++){
+                    box(drawer,.025,.018,.22,
+                        -.12+j*.10,-.06,0,steel);
+                }
+            }
+
+            if(i===1){
+                box(drawer,.23,.045,.24,
+                    0,-.05,-.04,cloth);
+            }
+
+            if(i===0){
+                box(drawer,.16,.08,.12,
+                    -.08,-.035,-.10,ivory);
+            }
+
+            drawer.userData.storageDoor={
+                label:['Bottom drawer','Middle drawer','Top drawer'][i],
+                target:0,
+                angle:.34,
+                type:'slide',
+                width:dw
+            };
+        }
+
+        solid(g);
+    }base('Kitchen cupboard',K.cupboard);
     const refrigerator=group('Vintage refrigerator',K.fridge);
 
     // Hollow refrigerator body

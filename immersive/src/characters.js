@@ -402,7 +402,113 @@ export function createCharacters(scene, camera, colliders = []) {
         console.error('Isha loading failed:', error);
     });
 
+    let attentionSpeaker=null;
+    let attentionListener='avani';
+
+    const gazeStates=new WeakMap();
+
+    function updateConversationAttention(dt){
+        if(celebrationSeating)return;
+
+        for(const [name,npc] of Object.entries(characters)){
+
+            const neck=npc.getObjectByName('mixamorigNeck');
+            const head=npc.getObjectByName('mixamorigHead');
+
+            if(!neck || !head)continue;
+
+            let state=gazeStates.get(npc);
+
+            if(!state){
+                state={yaw:0,pitch:0};
+                gazeStates.set(npc,state);
+            }
+
+            let yaw=0;
+            let pitch=0;
+
+            if(attentionSpeaker){
+
+                const targetName=name===attentionSpeaker
+                    ?attentionListener
+                    :attentionSpeaker;
+
+                const targetNPC=characters[targetName];
+
+                const target=targetName==='avani'
+                    ?camera.position.clone()
+                    :targetNPC?.getObjectByName(
+                        'mixamorigHead'
+                    )?.getWorldPosition(new THREE.Vector3());
+
+                if(target){
+
+                    const seated=name==='kabir' && kabirSeated;
+
+                    if(!seated){
+                        const angle=Math.atan2(
+                            target.x-npc.position.x,
+                            target.z-npc.position.z
+                        );
+
+                        const diff=Math.atan2(
+                            Math.sin(angle-npc.rotation.y),
+                            Math.cos(angle-npc.rotation.y)
+                        );
+
+                        npc.rotation.y+=diff*
+                            (1-Math.exp(-3*dt));
+                    }
+
+                    npc.updateMatrixWorld(true);
+
+                    const direction=target.clone().sub(
+                        head.getWorldPosition(new THREE.Vector3())
+                    );
+
+                    direction.applyQuaternion(
+                        npc.getWorldQuaternion(
+                            new THREE.Quaternion()
+                        ).invert()
+                    );
+
+                    yaw=THREE.MathUtils.clamp(
+                        Math.atan2(direction.x,direction.z),
+                        -.95,.95
+                    );
+
+                    pitch=THREE.MathUtils.clamp(
+                        -Math.atan2(direction.y,
+                        Math.hypot(direction.x,direction.z)),
+                        -.18,.18
+                    );
+                }
+            }
+
+            const blend=1-Math.exp(-4*dt);
+
+            state.yaw+=(yaw-state.yaw)*blend;
+            state.pitch+=(pitch-state.pitch)*blend;
+
+            if(attentionSpeaker || Math.abs(state.yaw)>.01){
+                neck.rotation.y=state.yaw*.45;
+                head.rotation.y=state.yaw*.55;
+                head.rotation.x=state.pitch;
+            }
+        }
+    }
+
+    
     return {
+        setAttention(speaker,listener='avani'){
+            attentionSpeaker=speaker?.toLowerCase()||null;
+            attentionListener=listener.toLowerCase();
+        },
+
+        clearAttention(){
+            attentionSpeaker=null;
+        },
+
         characters,
 
         playKabir(name) {
@@ -498,6 +604,7 @@ export function createCharacters(scene, camera, colliders = []) {
         },
 
         update(dt, movementPaused = false) {
+            updateConversationAttention(dt);
             mixers.forEach(mixer => mixer.update(dt));
             updateRoutine(
                 'dev', dt, movementPaused,
@@ -511,7 +618,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
             const kabir = characters.kabir;
                         // KABIR_AUTOMATIC_BEHAVIOR
-            if (kabir && camera && !celebrationSeating) {
+            if (kabir && camera && !celebrationSeating && !attentionSpeaker) {
 
                 const seat = new THREE.Vector3(
                     -4.08, 0.02, 1.26
@@ -711,7 +818,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
             const dev = characters.dev;
 
-            if (dev && camera && !celebrationSeating && !routines.dev.seated) {
+            if (dev && camera && !attentionSpeaker && !celebrationSeating && !routines.dev.seated) {
                 const dx = camera.position.x - dev.position.x;
                 const dz = camera.position.z - dev.position.z;
                 const distance = Math.hypot(dx, dz);

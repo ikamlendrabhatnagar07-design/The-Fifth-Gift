@@ -67,6 +67,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     }
 
     function show(text, audio, instruction) {
+        cast.setAttention(speaker.id,'avani');
         panel.innerHTML = `
             ${speaker.image && !cast.characters[speaker.id] ? `<img src="${speaker.image}"
                 style="height:150px;max-width:90%;
@@ -84,7 +85,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
             cast.playKabir('Idle Talking');
         }
 
-        if(audio) playAudio(audio);
+        // Subtitle-only dialogue.
 
         if(speaker?.id === 'kabir' && voice) {
             voice.addEventListener('ended', () => {
@@ -136,6 +137,16 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
 
             const [name,text,duration]=lines[index++];
 
+            if(name==='thought'){
+                cast.clearAttention();
+            }else{
+                cast.setAttention(
+                    name.toLowerCase(),
+                    name==='Kabir'?'isha':
+                    name==='Avani'?'kabir':'avani'
+                );
+            }
+
             if(name==='Kabir')
                 cast.playKabir('Idle Talking');
 
@@ -169,6 +180,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     }
 
     function begin(npc) {
+        if(story.hasEvidence('photo')) return;
         if(npc.id === 'dev') return;
         if(!story.hasEvidence('photo') &&
            story.hasEvidence('scarf')) {
@@ -214,6 +226,11 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
             objective.textContent = 'Show the scarf to Kabir';
             return;
         }
+        if(story.hasEvidence('photo')) {
+            prompt.hidden=true;
+            objective.textContent='Something feels wrong...';
+            return;
+        }
         if(!story.hasEvidence('asked')) {
             objective.textContent = 'Show the photograph to Kabir  ·  Tab to open the journal';
             return;
@@ -224,6 +241,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     }
 
     function finish(collect = true) {
+        cast.clearAttention();
         clearTimeout(conversationTimer);
 
         if(scarfConversation) {
@@ -301,7 +319,8 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
 
 
 
-            if(!investigating || childhood.active) {
+            if(!investigating || childhood.active ||
+               story.hasEvidence('photo')) {
                 nearby = null;
                 return;
             }
@@ -311,6 +330,10 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
 
             if(player.controls.isLocked && !journal.active && !active) {
                 for(const npc of characters) {
+                    // Prevent completed Kabir dialogue from repeating.
+                    if(npc.id === 'kabir' &&
+                       story.hasEvidence('asked')) continue;
+
                     const pos = cast.characters[npc.id]?.position
                         || npc.position;
 

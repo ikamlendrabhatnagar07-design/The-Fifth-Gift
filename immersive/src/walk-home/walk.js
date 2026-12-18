@@ -177,7 +177,7 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         if(p.s>END-3)front=false;
         if(p.moved)travelled+=dt;
         if(prevS<28&&p.s>=28&&signal<0){
-            signal=time;audio.play('tara',1);audio.level('music',.095);
+            signal=time;audio.level('music',.095);
             subtitle('Tara','Now you can’t leave me behind.');
         }
         const since=signal>=0?time-signal:-1;
@@ -207,9 +207,8 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         if(door>=2.08){
             setMode('return');u.hud.hidden=true;
             renderer.toneMappingExposure=wasExposure;
-            cast?.playKabir('Idle Talking');
-            subtitle('Kabir','Where did you find that scarf?');
-            audio.play('kabir',.96);cabinMix(.22);
+            u.caption.hidden=true;
+            cabinMix(.22);
         }
     }
     function tick(dt){
@@ -244,7 +243,7 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         else if(state==='return'){
             u.bloom.style.opacity=String(1-smooth(clock/.66));
             cabinMix(.22+.78*smooth(clock/2.4));
-            if(clock>=2.48)done(true);
+            if(clock>=.85)done(true);
         }else if(state==='error'&&clock>2.1)done(false);
     }
     return {begin,tick,prime,unlockAudio:audio.prime,pause,

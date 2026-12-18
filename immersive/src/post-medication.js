@@ -56,7 +56,7 @@ export function createPostMedication({
         overlay.style.background = 'rgba(0,0,0,1)';
         subtitle.hidden = true;
 
-        sound.setMemoryMix(.25);
+        sound.setMemoryMix(0);
 
         document.querySelector('#crosshair').hidden = true;
         document.querySelector('#objective').hidden = true;
@@ -81,7 +81,7 @@ export function createPostMedication({
         overlay.style.backdropFilter =
             `blur(${(1-recovery)*7}px)`;
 
-        sound.setMemoryMix(.25 + .75*recovery);
+        sound.setMemoryMix(smooth((t-13)/4));
 
         const gaze = new THREE.Vector3(
             -1.8, 4.3, -5.1
