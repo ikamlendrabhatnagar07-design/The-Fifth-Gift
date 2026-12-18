@@ -42,6 +42,86 @@ export function createSound(camera,scene) {
     const scoreGain=listener.context.createGain();
     music.setFilter(scoreGain);
 
+    const ctx=listener.context;
+
+    const atticGain=ctx.createGain();
+    atticGain.gain.value=0;
+    atticGain.connect(listener.getInput());
+
+    let atticSource=null;
+    let atticMode=false;
+
+    function createAtticScore(){
+
+        const sr=22050;
+        const duration=32;
+        const buffer=ctx.createBuffer(
+            1,sr*duration,sr
+        );
+
+        const data=buffer.getChannelData(0);
+
+        for(let i=0;i<data.length;i++){
+
+            const t=i/sr;
+            const w=t*Math.PI*2;
+
+            const swell=
+                .65+.25*Math.sin(w/16);
+
+            const drone=
+                .085*Math.sin(w*55)
+                +.042*Math.sin(w*82.5)
+                +.022*Math.sin(w*58.25);
+
+            const distant=
+                .018*Math.sin(w*165+
+                    .8*Math.sin(w/8));
+
+            const tension=
+                .012*Math.sin(w*174.625)
+                *(.5+.5*Math.sin(w/32));
+
+            const edge=Math.min(
+                1,t/1.5,(duration-t)/1.5
+            );
+
+            data[i]=(drone*swell+
+                distant+tension)*edge;
+        }
+
+        return buffer;
+    }
+
+    function setAtticMode(value){
+
+        if(atticMode===value)return;
+
+        atticMode=value;
+
+        const now=ctx.currentTime;
+
+        scoreGain.gain.setTargetAtTime(
+            value || distressed ? 0 : 1,
+            now,.7
+        );
+
+        if(value && !atticSource){
+
+            atticSource=ctx.createBufferSource();
+            atticSource.buffer=createAtticScore();
+            atticSource.loop=true;
+            atticSource.connect(atticGain);
+            atticSource.start();
+        }
+
+        atticGain.gain.setTargetAtTime(
+            value?.8:0,now,.8
+        );
+    }
+
+
+
     function start() {
         if(started)return;
         started=true;
@@ -65,6 +145,7 @@ export function createSound(camera,scene) {
 
     return {
         start,
+        setAtticMode,
 
         pauseScore(value) {
             paused=value;
@@ -76,7 +157,7 @@ export function createSound(camera,scene) {
             cue(amount,paused);
             if(distressed !== (amount>0)) {
                 distressed=amount>0;
-                scoreGain.gain.setTargetAtTime(distressed?0:1,listener.context.currentTime,distressed?.19:.65);
+                scoreGain.gain.setTargetAtTime((distressed || atticMode)?0:1,listener.context.currentTime,distressed?.19:.65);
             }
 
             const frequency=20000*

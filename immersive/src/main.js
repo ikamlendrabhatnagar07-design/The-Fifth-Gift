@@ -1,3 +1,5 @@
+import { createAtticInvestigation } from './attic-investigation.js';
+import { createAtticHatch } from './attic-hatch.js';
 import {createCakeMemory} from './cake-memory.js';
 if (import.meta.env.DEV) {
     window.addEventListener('error', e => {
@@ -46,6 +48,7 @@ import { createCurtains } from './curtains.js';
 import { applyCabinMaterials } from './materials.js';
 import { buildLibrary } from './library.js';
 import { buildUpstairs } from './upstairs.js';
+import { buildAttic } from './attic.js';
 import { addDetails } from './details.js';
 import { createSound } from './sound.js';
 import * as THREE from 'three';
@@ -76,6 +79,7 @@ const camera = new THREE.PerspectiveCamera(
 const cabin = buildCabin(scene);
 const details = addDetails(scene);
 const upstairs = buildUpstairs(scene);
+const attic = buildAttic(scene,renderer);
 const library = buildLibrary(scene);
 buildLongPlankFloors(scene,renderer);
 camera.far=180; camera.updateProjectionMatrix();
@@ -108,7 +112,8 @@ const playerColliders = [
     ...windows.colliders,
     ...renovation.colliders,
     ...rooms.colliders,
-    ...exterior.colliders
+    ...exterior.colliders,
+    ...attic.colliders
 ];
 const player = createPlayer(camera, playerColliders);
 const avani = createAvani(scene, camera);
@@ -242,7 +247,81 @@ if (bedsideCheck) {
 }
 const jittersTest=import.meta.env.DEV && new URLSearchParams(location.search).get('jitters')==='1';
 if(jittersTest)start.textContent='TEST STAIRS';
+const atticPreview = import.meta.env.DEV &&
+    new URLSearchParams(location.search).get('attic') === '1';
+
+const atticHatch=createAtticHatch(
+    scene,camera,player,attic
+);
+
+
+const atticInvestigation=createAtticInvestigation(
+    attic,camera,player
+);
+
+
+let atticPreviewStarted=false;
+let atticUnlocked=atticPreview;
+let atticEntered=false;
+
+window.addEventListener('attic-unlocked',()=>{
+
+    atticUnlocked=true;
+
+    objective.textContent='Find the attic';
+    objective.hidden=false;
+
+});
+
+if(atticPreview){
+    start.textContent='EXPLORE ATTIC';
+}
+
+window.addEventListener('keydown',event=>{
+
+    if(event.repeat ||
+        !atticUnlocked ||
+        !player.controls.isLocked)return;
+
+    let handled=false;
+
+    if(event.code==='KeyE'){
+
+        handled=atticInvestigation.interact()
+            || atticHatch.interact();
+    }
+
+    if(event.code==='KeyF'){
+        handled=atticHatch.close();
+    }
+
+    if(handled){
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+
+},true);
+
 start.addEventListener('click', () => {
+    if (atticPreview) {
+        attic.show();
+
+        if (!atticPreviewStarted) {
+            atticPreviewStarted=true;
+            player.placeAttic(0, -1.52);
+            camera.rotation.set(0, 3.14159265, 0);
+        }
+
+        menu.hidden = true;
+        objective.textContent = 'Explore the attic';
+        objective.hidden = false;
+        crosshair.hidden = false;
+
+        sound.start();
+        player.controls.lock();
+        return;
+    }
+
     if(jittersTest){
         if(storyEngine.stage==='arrival'){
             for(const id of ['arrival','gift','scarf','memory'])storyEngine.advance(id);
@@ -560,7 +639,86 @@ function distressView(view,dt){
 }
 let previous = performance.now();
 
+
+let atticRenderMode=false;
+
+
+let perfFrames=0;
+let perfLast=performance.now();
+
+const perfPanel=document.createElement('div');
+
+perfPanel.style.cssText=`
+    position:fixed;
+    top:12px;
+    right:12px;
+    padding:12px;
+    background:rgba(0,0,0,.8);
+    color:#9effa8;
+    font:12px monospace;
+    white-space:pre;
+    z-index:9999;
+    pointer-events:none;
+`;
+
+document.body.appendChild(perfPanel);
+
 renderer.setAnimationLoop((now) => {
+
+    perfFrames++;
+
+    if(now-perfLast>=1000){
+
+        const fps=Math.round(
+            perfFrames*1000/(now-perfLast)
+        );
+
+        let lights=0;
+        let meshes=0;
+
+        scene.traverseVisible(obj=>{
+            if(obj.isLight)lights++;
+            if(obj.isMesh)meshes++;
+        });
+
+        perfPanel.textContent=[
+            'FPS: '+fps,
+            'Draw calls: '+renderer.info.render.calls,
+            'Triangles: '+renderer.info.render.triangles,
+            'Visible meshes: '+meshes,
+            'Lights: '+lights,
+            'Textures: '+renderer.info.memory.textures,
+            'Geometries: '+renderer.info.memory.geometries,
+            'Pixel ratio: '+renderer.getPixelRatio()
+        ].join('\n');
+
+        perfFrames=0;
+        perfLast=now;
+    }
+
+
+
+    const currentlyInAttic=attic.root.visible;
+
+    sound.setAtticMode(player.inAttic);
+
+
+
+    if(currentlyInAttic!==atticRenderMode){
+
+        atticRenderMode=currentlyInAttic;
+
+        renderer.setPixelRatio(
+            currentlyInAttic
+                ? Math.min(devicePixelRatio,1)
+                : Math.min(devicePixelRatio,1.5)
+        );
+
+        renderer.shadowMap.enabled=!currentlyInAttic;
+        renderer.shadowMap.needsUpdate=true;
+    }
+
+
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
@@ -597,6 +755,80 @@ renderer.setAnimationLoop((now) => {
             renderer.render(scene, perspective.update(dt));
         }
         return;
+    }
+
+    if (atticPreview) {
+        if(player.controls.isLocked){
+            if(!atticHatch.climbing)player.update(dt);
+            atticHatch.update(dt);
+            atticInvestigation.update(dt);
+
+            attic.update(dt);
+
+            objective.textContent=
+                
+atticInvestigation.prompt() ||
+                atticHatch.prompt() ||
+
+                (player.inAttic
+                    ? 'Explore the attic'
+                    : 'Explore the upstairs corridor');
+        }
+        renderer.render(scene, camera);
+        return;
+    }
+
+
+    if(atticUnlocked){
+
+        atticHatch.update(dt);
+        atticInvestigation.update(dt);
+
+        if(player.inAttic){
+
+            if(!atticEntered){
+                atticEntered=true;
+                objective.textContent='Explore the attic';
+                objective.hidden=false;
+            }
+
+            if(player.controls.isLocked &&
+                !atticHatch.climbing &&
+                !atticInvestigation.active){
+
+                player.update(dt);
+            }
+
+            attic.update(dt);
+
+            if(!atticInvestigation.active){
+
+                objective.textContent=
+                    atticInvestigation.prompt() ||
+                    atticHatch.prompt() ||
+                    'Explore the attic';
+            }
+
+            renderer.render(scene,camera);
+            return;
+        }
+
+        if(atticHatch.climbing){
+            renderer.render(scene,camera);
+            return;
+        }
+
+        if(atticEntered){
+            atticEntered=false;
+            attic.hide();
+            objective.textContent='Explore the cabin';
+        }
+
+        const hatchPrompt=atticHatch.prompt();
+
+        if(hatchPrompt){
+            objective.textContent=hatchPrompt;
+        }
     }
 
     if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);

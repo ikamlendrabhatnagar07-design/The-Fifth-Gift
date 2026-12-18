@@ -1,3 +1,4 @@
+import { ATTIC_HATCH } from './attic-layout.js';
 import { LAYOUT } from './layout-config.js';
 import * as THREE from 'three';
 import { PointerLockControls } from
@@ -45,12 +46,15 @@ export function createPlayer(camera, colliders) {
     });
 
     let level = 0;
+    let inAttic = false;
+    const atticFloor = 8.02;
     let jumpHeight = 0;
     let jumpVelocity = 0;
     let jumpHeld = false;
     let jumpRequested = false;
 
     function floorHeight(x,z) {
+        if(inAttic) return atticFloor;
         if(x >= 4.05 && x <= 5.75 &&
            z <= 5.2 && z >= -2.0) {
             return Math.min(3.85,
@@ -64,6 +68,17 @@ export function createPlayer(camera, colliders) {
     }
 
     function canMove(x, z) {
+        const hatch=ATTIC_HATCH;
+
+        if(inAttic &&
+            Math.abs(x-hatch.x)<hatch.width/2+.3 &&
+            Math.abs(z-hatch.z)<hatch.depth/2+.3
+        ) return false;
+
+        if(inAttic && (
+            Math.abs(x) > 1.15 ||
+            Math.abs(z) > 6.3
+        )) return false;
         const h = floorHeight(x,z);
 
         if(Math.abs(h-level)>0.35) return false;
@@ -311,7 +326,7 @@ export function createPlayer(camera, colliders) {
 
         const space = keys.has('Space');
 
-        if (distress<.55 && jumpRequested && space && !jumpHeld &&
+        if (!inAttic && distress<.55 && jumpRequested && space && !jumpHeld &&
             jumpHeight <= 0.001) {
             jumpVelocity = 3.4;
         }
@@ -353,7 +368,7 @@ export function createPlayer(camera, colliders) {
         }
 
         camera.position.y += (
-            level + 1.7 + jumpHeight - camera.position.y
+            level + (inAttic ? 1.35 : 1.7) + jumpHeight - camera.position.y
         ) * Math.min(dt * 9,1);
 
         camera.position.y +=
@@ -365,7 +380,22 @@ export function createPlayer(camera, colliders) {
         setDistress(value){
             distress=THREE.MathUtils.clamp(value,0,1);
         },
+        placeAttic(x = 0, z = 4.8) {
+            inAttic = true;
+            level = atticFloor;
+            jumpHeight = 0;
+            jumpVelocity = 0;
+            jumpHeld = false;
+            jumpRequested = false;
+            camera.position.set(x, atticFloor + 1.35, z);
+            keys.clear();
+            velocity.set(0,0,0);
+        },
+
+        get inAttic() { return inAttic; },
+
         placeUpstairs(x, z) {
+            inAttic = false;
             level = 3.85;
             jumpHeight = 0;
             jumpVelocity = 0;

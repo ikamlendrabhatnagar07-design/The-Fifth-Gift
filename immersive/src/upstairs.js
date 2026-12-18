@@ -1,3 +1,4 @@
+import { aroundHatch } from './attic-layout.js';
 import * as THREE from 'three';
 
 export function buildUpstairs(scene) {
@@ -52,7 +53,12 @@ export function buildUpstairs(scene) {
     }
 
     // Upper ceiling
-    box(12,0.2,14,0,7.9,0,dark);
+    aroundHatch(-6,6,-7,7,(x0,x1,z0,z1)=>{
+        box(
+            x1-x0,.2,z1-z0,
+            (x0+x1)/2,7.9,(z0+z1)/2,dark
+        );
+    });
 
     // Loft boards built by floors.js.
 
