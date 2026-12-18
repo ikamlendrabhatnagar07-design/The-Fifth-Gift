@@ -318,5 +318,5 @@ export function createPlayer(camera, colliders) {
             Math.min(velocity.length() / 4, 1) * 0.002;
     }
 
-    return { controls, update };
+    return { controls, update, resetMovement() { keys.clear(); velocity.set(0,0,0); } };
 }

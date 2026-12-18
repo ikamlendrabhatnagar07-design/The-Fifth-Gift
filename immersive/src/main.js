@@ -1,3 +1,4 @@
+import { createWalkHome } from './walk-home/walk.js';
 // The Fifth Gift | Three endings 10
 import { createEndings } from './endings.js';
 // The Fifth Gift | Memory chapter 09
@@ -112,10 +113,20 @@ const objective = document.querySelector('#objective');
 
 const opening = createOpening();
 const storyEngine = createStoryEngine();
+const childhood = createWalkHome({
+    renderer, player, cast, story: storyEngine, opening, sound,
+    onReturn() {
+        investigation.refreshObjective();
+        if(!player.controls.isLocked){
+            menu.hidden=false;
+            start.textContent='RESUME GAME';
+        }
+    }
+});
 const dialogue = createDialogue(camera, player, cast, storyEngine);
-const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine);
-const journal = createJournal(player, storyEngine, () => !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
-const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene);
+const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine, childhood);
+const journal = createJournal(player, storyEngine, () => !childhood.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
+const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene, childhood);
 const psychology = createPsychology(scene, renderer, player, storyEngine);
 const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
 const finalMemory = createFinalMemory({
@@ -133,7 +144,33 @@ const epilogue = createEndings({
     scene, camera, player, story: storyEngine, journal, exterior, opening, sound,
     preview: endingsTest
 });
-if (endingsTest) {
+const photoTest = import.meta.env.DEV &&
+    ['localhost','127.0.0.1','[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).get('photoTest') === '1';
+if (photoTest && !memoryTest && !endingsTest) {
+    for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
+    storyEngine.collect('scarf');
+    camera.position.set(-2.10,1.7,-1.58);
+    camera.lookAt(-1.5,1.36,-3.3);
+    start.textContent = 'LOADING ISHA…';
+    start.disabled = true;
+    const desc=menu.querySelector('.subtitle');
+    desc.textContent = 'Isha has something for you.';
+    menu.querySelector('.controls').textContent = 'W to walk  ·  A / D to steer  ·  C for camera';
+    const since=performance.now();
+    function readyToPlay(){
+        if(!cast.characters.isha && performance.now()-since<12000){
+            requestAnimationFrame(readyToPlay);
+            return;
+        }
+        if(cast.characters.isha)cast.characters.isha.rotation.y=Math.atan2(-.6,1.72);
+        start.textContent='MEET ISHA';
+        start.disabled=false;
+    }
+    requestAnimationFrame(readyToPlay);
+    investigation.refreshObjective();
+    childhood.prime();
+} else if (endingsTest) {
     for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
     for (const clue of ['scarf','photo','time','asked']) storyEngine.collect(clue);
     for (const stage of ['investigation','fractured','truth']) storyEngine.advance(stage);
@@ -145,7 +182,17 @@ if (endingsTest) {
 }
 
 start.addEventListener('click', () => {
-    if (!endingsTest && !memoryTest && !opening.played) {
+    if (photoTest && !memoryTest && !endingsTest && !storyEngine.hasEvidence('photo') && !childhood.active) {
+        menu.hidden=true;
+        start.blur();
+        sound.start();
+        childhood.begin();
+        if (document.body.requestPointerLock) player.controls.lock();
+        menu.querySelector('.subtitle').textContent = 'Some memories are better left unopened.';
+        menu.querySelector('.controls').textContent = 'WASD · Mouse · E to interact · ESC to pause';
+        return;
+    }
+    if (!photoTest && !endingsTest && !memoryTest && !opening.played) {
         menu.hidden = true;
 
         opening.show(() => {
@@ -161,18 +208,19 @@ start.addEventListener('click', () => {
     }
 
     sound.start();
-    opening.resume();
+    if (!photoTest) opening.resume();
     player.controls.lock();
 });
 
 player.controls.addEventListener('lock', () => {
     menu.hidden = true;
-    opening.resume();
+    if (!photoTest) opening.resume();
     crosshair.hidden = false;
     objective.hidden = false;
 });
 
 player.controls.addEventListener('unlock', () => {
+    if (childhood.active) { opening.pause(); return; }
     if (opening.active) return;
     opening.pause();
     menu.hidden = false;
@@ -190,8 +238,19 @@ window.addEventListener('resize', () => {
 let previous = performance.now();
 
 renderer.setAnimationLoop((now) => {
-    const dt = Math.min((now - previous) / 1000, 0.05);
+    const elapsed = Math.max(.0001, (now - previous) / 1000);
+    const dt = Math.min(elapsed, .05);
     previous = now;
+    if (childhood.active) {
+        if (childhood.paused) return;
+        childhood.tick(elapsed);
+        if (childhood.cabinVisible) {
+            cast.update(dt, true);
+            details.update(dt, now);
+            renderer.render(scene, perspective.update(dt));
+        }
+        return;
+    }
 
     if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
     avani.update(dt);
