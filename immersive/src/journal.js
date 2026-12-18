@@ -1,4 +1,6 @@
-﻿export function createJournal(player, story, canOpen = () => true) {
+import { createJournalPages } from './journal-pages.js';
+import { diaryEntry, animateWriting } from './diary-writing.js';
+export function createJournal(player, story, canOpen = () => true) {
     let active = false;
 
     const clues = [
@@ -232,19 +234,112 @@
         `;
     }
 
+
+    let diaryPages = null;
+    let stopWriting = [];
+    const written = new Set();
+
+    function finishWriting() {
+        stopWriting.forEach(stop => stop());
+        stopWriting = [];
+    }
+
+    function setupDiaryMotion() {
+        const book = panel.querySelector('.avani-book');
+        if (!book) return;
+
+        finishWriting();
+
+        const left = book.querySelector('.avani-left');
+        const right = book.querySelector('.avani-right');
+        const original = [left.innerHTML, right.innerHTML];
+
+        book.style.position = 'relative';
+        book.style.perspective = '1600px';
+        book.style.overflow = 'visible';
+
+        const hasCafe = story.hasEvidence('cafe-memory');
+
+        function show(index) {
+            finishWriting();
+
+            if (index === 0) {
+                left.innerHTML = original[0];
+                right.innerHTML = original[1];
+                return;
+            }
+
+            [left, right].forEach((page, side) => {
+                const n = (index - 1) * 2 + side;
+
+                page.innerHTML =
+                    '<div class="avani-date">24 December 2026</div>' +
+                    '<div class="diary-handwriting"></div>' +
+                    '<div style="text-align:center;margin-top:20px">' +
+                    String(n + 3).padStart(2, '0') + '</div>';
+
+                const writing = page.querySelector('.diary-handwriting');
+
+                Object.assign(writing.style, {
+                    fontFamily: 'Segoe Print, cursive',
+                    fontSize: '16px',
+                    lineHeight: '1.8',
+                    marginTop: '18px',
+                    whiteSpace: 'pre-wrap'
+                });
+
+                if (written.has(n)) {
+                    writing.textContent = diaryEntry[n];
+                } else {
+                    written.add(n);
+                    stopWriting.push(
+                        animateWriting(writing, diaryEntry[n])
+                    );
+                }
+            });
+        }
+
+        diaryPages = createJournalPages(book, show);
+        diaryPages.setTotal(hasCafe ? 3 : 1);
+
+        const footer = panel.lastElementChild;
+        if (footer) {
+            footer.textContent =
+                'LEFT / RIGHT: TURN PAGE    |    TAB: CLOSE';
+        }
+
+        if (hasCafe && written.size === 0) {
+            diaryPages.next();
+        }
+    }
+
+    window.addEventListener('keydown', e => {
+        if (!active || !diaryPages) return;
+
+        if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+
+            if (e.repeat) return;
+
+            if (e.code === 'ArrowRight') diaryPages.next();
+            else diaryPages.previous();
+        }
+    }, true);
+
     window.addEventListener('keydown', e => {
         if(e.code !== 'Tab') return;
         if(!player.controls.isLocked) return;
 
         e.preventDefault();
         if(e.repeat) return;
-        if(!['investigation','fractured','truth','ending'].includes(story.stage)) return; if(!active && !canOpen()) return;
+        if(!story.hasEvidence('cafe-memory') && !['investigation','fractured','truth','ending'].includes(story.stage)) return; if(!active && !canOpen()) return;
 
         active = !active;
         panel.hidden = !active;
         panel.style.display = active ? 'flex' : 'none';
 
-        if(active) render();
+        if(active) { render(); setupDiaryMotion(); } else { finishWriting(); }
     });
 
     player.controls.addEventListener('unlock', () => {
