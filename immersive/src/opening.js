@@ -6,6 +6,7 @@ import christmasFile from '../../web/assets/audio/bgm/christmas.mp3';
 export function createOpening() {
     const narration = new Audio(narrationFile);
     const music = new Audio(christmasFile);
+    let atticMuted=false;
 
     narration.volume = 1;
     music.volume = 0.12;
@@ -60,6 +61,13 @@ export function createOpening() {
     });
 
     return {
+        setAtticMuted(value){
+            if(atticMuted===value)return;
+            atticMuted=value;
+            music.muted=value;
+            if(value) music.pause();
+        },
+
         setMemoryMix(factor) { music.volume = .16 * factor; },
         get played() { return played; },
         get active() { return active; },
@@ -70,7 +78,7 @@ export function createOpening() {
             callback = onComplete;
 
             overlay.hidden = false;
-            music.play().catch(() => {});
+            if(!atticMuted) music.play().catch(() => {});
             narration.play().catch(() => {
                 next.textContent = 'ENTER THE CABIN';
             });
@@ -81,7 +89,7 @@ export function createOpening() {
         },
 
         resume() {
-            music.play().catch(() => {});
+            if(!atticMuted) music.play().catch(() => {});
         }
     };
 }

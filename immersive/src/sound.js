@@ -51,74 +51,251 @@ export function createSound(camera,scene) {
     let atticSource=null;
     let atticMode=false;
 
-    function createAtticScore(){
 
-        const sr=22050;
-        const duration=32;
+
+    let atticBufferPromise=null;
+
+    function loadAtticScore(){
+
+        if(!atticBufferPromise){
+
+            atticBufferPromise=fetch(
+                new URL(
+                    './audio/attic-horror.mp3',
+                    import.meta.url
+                ).href
+            )
+            .then(response=>{
+                if(!response.ok){
+                    throw new Error('Attic audio failed to load');
+                }
+                return response.arrayBuffer();
+            })
+            .then(data=>ctx.decodeAudioData(data))
+            .catch(error=>{
+                atticBufferPromise=null;
+                throw error;
+            });
+        }
+
+        return atticBufferPromise;
+    }
+
+    function avaniGasp(){
+
+        const rate=ctx.sampleRate;
+
         const buffer=ctx.createBuffer(
-            1,sr*duration,sr
+            1,Math.floor(rate*.8),rate
+        );
+
+        const data=buffer.getChannelData(0);
+
+        let noise=0;
+
+        for(let i=0;i<data.length;i++){
+
+            const t=i/rate;
+
+            noise=noise*.75+
+                (Math.random()*2-1)*.25;
+
+            data[i]=noise*
+                Math.sin(Math.PI*t/.8)*
+                Math.exp(-t*2);
+        }
+
+        const source=ctx.createBufferSource();
+        source.buffer=buffer;
+
+        const filter=ctx.createBiquadFilter();
+        filter.type='bandpass';
+        filter.frequency.value=1250;
+        filter.Q.value=.65;
+
+        const gain=ctx.createGain();
+        gain.gain.value=.45;
+
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(listener.getInput());
+
+        source.start();
+    }
+
+    function diaryImpact(position){
+
+        const rate=ctx.sampleRate;
+
+        const buffer=ctx.createBuffer(
+            1,Math.floor(rate*1.2),rate
         );
 
         const data=buffer.getChannelData(0);
 
         for(let i=0;i<data.length;i++){
 
-            const t=i/sr;
-            const w=t*Math.PI*2;
+            const t=i/rate;
 
-            const swell=
-                .65+.25*Math.sin(w/16);
+            const thud=
+                Math.sin(2*Math.PI*82*t)*
+                Math.exp(-t*20)*.7;
 
-            const drone=
-                .085*Math.sin(w*55)
-                +.042*Math.sin(w*82.5)
-                +.022*Math.sin(w*58.25);
+            const rustle=
+                (Math.random()*2-1)*
+                Math.exp(-t*7)*.25;
 
-            const distant=
-                .018*Math.sin(w*165+
-                    .8*Math.sin(w/8));
-
-            const tension=
-                .012*Math.sin(w*174.625)
-                *(.5+.5*Math.sin(w/32));
-
-            const edge=Math.min(
-                1,t/1.5,(duration-t)/1.5
-            );
-
-            data[i]=(drone*swell+
-                distant+tension)*edge;
+            data[i]=thud+rustle;
         }
 
-        return buffer;
+        const audio=new THREE.PositionalAudio(listener);
+
+        audio.setBuffer(buffer);
+        audio.setRefDistance(2);
+        audio.setRolloffFactor(.8);
+        audio.setVolume(.9);
+
+        audio.position.copy(position);
+
+        scene.add(audio);
+        audio.play();
+
+        setTimeout(()=>{
+            audio.disconnect();
+            scene.remove(audio);
+        },1500);
     }
 
+    function atticScare(){
+
+        const rate=ctx.sampleRate;
+        const duration=3.8;
+
+        const buffer=ctx.createBuffer(
+            1,Math.floor(rate*duration),rate
+        );
+
+        const data=buffer.getChannelData(0);
+        const tau=Math.PI*2;
+
+        let phase=0;
+
+        for(let i=0;i<data.length;i++){
+
+            const t=i/rate;
+
+            const frequency=
+                38+105*Math.exp(-t*5);
+
+            phase+=tau*frequency/rate;
+
+            const bass=
+                Math.sin(phase)*
+                Math.exp(-t*1.6)*.65;
+
+            const metal=
+                (
+                    Math.sin(tau*93*t)+
+                    Math.sin(tau*137*t)*.7+
+                    Math.sin(tau*221*t)*.4+
+                    Math.sin(tau*347*t)*.2
+                )*Math.exp(-t*2.1)*.23;
+
+            const strike=
+                (Math.random()*2-1)*
+                Math.exp(-t*35)*.25;
+
+            const attack=Math.min(1,t/.008);
+
+            data[i]=Math.tanh(
+                (bass+metal+strike)*attack
+            );
+        }
+
+        const source=ctx.createBufferSource();
+        source.buffer=buffer;
+
+        const gain=ctx.createGain();
+        gain.gain.value=.55;
+
+        source.connect(gain);
+        gain.connect(listener.getInput());
+
+        source.onended=()=>{
+            source.disconnect();
+            gain.disconnect();
+        };
+
+        source.start();
+
+        if(atticMode){
+
+            atticGain.gain.cancelScheduledValues(
+                ctx.currentTime
+            );
+
+            atticGain.gain.setTargetAtTime(
+                .12,ctx.currentTime,.04
+            );
+
+            atticGain.gain.setTargetAtTime(
+                .38,ctx.currentTime+1.4,.9
+            );
+        }
+    }
+
+
     function setAtticMode(value){
+
+        // Enforce silence even after asynchronous loading.
+        if(value){
+            music.setVolume(0);
+            if(music.isPlaying)music.pause();
+        }else if(atticMode){
+            music.setVolume(.22);
+        }
+
+
 
         if(atticMode===value)return;
 
         atticMode=value;
 
-        const now=ctx.currentTime;
+        if(value){
+            if(music.isPlaying)music.pause();
+        }else{
+            if(music.buffer && !music.isPlaying){
+                music.play();
+            }
+        }
+
 
         scoreGain.gain.setTargetAtTime(
-            value || distressed ? 0 : 1,
-            now,.7
+            value||distressed?0:1,
+            ctx.currentTime,.35
         );
 
         if(value && !atticSource){
 
-            atticSource=ctx.createBufferSource();
-            atticSource.buffer=createAtticScore();
-            atticSource.loop=true;
-            atticSource.connect(atticGain);
-            atticSource.start();
+            loadAtticScore().then(buffer=>{
+
+                if(!atticMode || atticSource)return;
+
+                atticSource=ctx.createBufferSource();
+                atticSource.buffer=buffer;
+                atticSource.loop=true;
+                atticSource.connect(atticGain);
+                atticSource.start();
+
+            }).catch(console.error);
         }
 
         atticGain.gain.setTargetAtTime(
-            value?.8:0,now,.8
+            value?.38:0,
+            ctx.currentTime,.65
         );
     }
+
 
 
 
@@ -146,6 +323,9 @@ export function createSound(camera,scene) {
     return {
         start,
         setAtticMode,
+        atticScare,
+        avaniGasp,
+        diaryImpact,
 
         pauseScore(value) {
             paused=value;

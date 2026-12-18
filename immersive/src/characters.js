@@ -511,6 +511,43 @@ export function createCharacters(scene, camera, colliders = []) {
 
         characters,
 
+
+        beginKabirScript(){
+
+            const npc=characters.kabir;
+
+            const position=npc.position.clone();
+            const rotation=npc.rotation.clone();
+            const visible=npc.visible;
+            const seated=kabirSeated;
+            const action=kabirCurrentAction;
+
+            kabirSeated=false;
+
+            return ()=>{
+
+                npc.position.copy(position);
+                npc.rotation.copy(rotation);
+                npc.visible=visible;
+
+                kabirSeated=seated;
+
+                kabirCurrentAction?.stop();
+
+                if(action){
+                    action.reset()
+                        .setEffectiveWeight(1)
+                        .play();
+                }
+
+                kabirCurrentAction=action;
+            };
+        },
+
+        tickKabirScript(dt){
+            kabirCurrentAction?.getMixer().update(dt);
+        },
+
         playKabir(name) {
             if (name === 'Anrico Standing 11') name = 'Standing 02';
             if (kabirSeated) {

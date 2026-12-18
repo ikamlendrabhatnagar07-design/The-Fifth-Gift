@@ -270,6 +270,15 @@ export function createAtticHatch(scene,camera,player,attic){
 
     return {
         update,interact,prompt,close,
+
+        openForCharacter(){
+            if(!climbing)opened=true;
+        },
+
+        get ready(){
+            return opened && progress>=.99;
+        },
+
         get climbing(){return !!climbing;}
     };
 }
