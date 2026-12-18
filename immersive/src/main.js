@@ -1,3 +1,5 @@
+import { createBurnedDiary } from './attic-burned-diary.js';
+import { createAtticKabir } from './attic-kabir.js';
 import { createAtticInvestigation } from './attic-investigation.js';
 import { createAtticHatch } from './attic-hatch.js';
 import {createCakeMemory} from './cake-memory.js';
@@ -247,6 +249,9 @@ if (bedsideCheck) {
 }
 const jittersTest=import.meta.env.DEV && new URLSearchParams(location.search).get('jitters')==='1';
 if(jittersTest)start.textContent='TEST STAIRS';
+
+
+
 const atticPreview = import.meta.env.DEV &&
     new URLSearchParams(location.search).get('attic') === '1';
 
@@ -258,6 +263,30 @@ const atticHatch=createAtticHatch(
 const atticInvestigation=createAtticInvestigation(
     attic,camera,player
 );
+
+
+
+const journalPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('journal')==='1';
+
+let journalPreviewStarted=false;
+
+if(journalPreview){
+    start.textContent='PREVIEW JOURNAL';
+}
+
+
+const atticKabir=createAtticKabir(
+    camera,player,cast,atticInvestigation,atticHatch,sound
+);
+
+
+const burnedDiary=createBurnedDiary(
+    attic,camera,player,sound,storyEngine
+);
+
+
 
 
 let atticPreviewStarted=false;
@@ -283,12 +312,14 @@ window.addEventListener('keydown',event=>{
         !atticUnlocked ||
         !player.controls.isLocked)return;
 
+    if(atticKabir.active)return;
     let handled=false;
 
     if(event.code==='KeyE'){
 
-        handled=atticInvestigation.interact()
-            || atticHatch.interact();
+        handled=burnedDiary.interact() || atticInvestigation.interact()
+            || ((!burnedDiary.collected || player.inAttic)
+                && atticHatch.interact());
     }
 
     if(event.code==='KeyF'){
@@ -302,7 +333,42 @@ window.addEventListener('keydown',event=>{
 
 },true);
 
+
 start.addEventListener('click', () => {
+
+    if(journalPreview){
+
+        if(!journalPreviewStarted){
+
+            journalPreviewStarted=true;
+
+            for(const clue of [
+                'scarf',
+                'photo',
+                'asked',
+                'cafe-memory'
+            ]){
+                storyEngine.collect(clue);
+            }
+
+            player.placeUpstairs(-2.10,-4.5);
+            camera.rotation.set(0,0,0);
+
+            objective.textContent=
+                'Go upstairs and write in your journal';
+
+            objective.hidden=false;
+        }
+
+        menu.hidden=true;
+        crosshair.hidden=false;
+        sound.start();
+        player.controls.lock();
+
+        return;
+    }
+
+
     if (atticPreview) {
         attic.show();
 
@@ -464,7 +530,7 @@ start.addEventListener('click', () => {
     }
 
     sound.start();
-    if (!photoTest) opening.resume();
+    if (!photoTest && !atticPreview && !player.inAttic) opening.resume();
     player.controls.lock();
 });
 
@@ -475,7 +541,7 @@ player.controls.addEventListener('lock', () => {
 
 
     menu.hidden = true;
-    if (!photoTest) opening.resume();
+    if (!photoTest && !atticPreview && !player.inAttic) opening.resume();
     crosshair.hidden = false;
     objective.hidden = postMedication.active;
 });
@@ -705,6 +771,16 @@ renderer.setAnimationLoop((now) => {
     const currentlyInAttic=attic.root.visible;
 
     sound.setAtticMode(player.inAttic);
+    
+    // Keep attic lighting restricted to the attic.
+    if(player.inAttic){
+        if(!attic.root.visible)attic.show();
+    }else if(!atticHatch.climbing){
+        if(attic.root.visible)attic.hide();
+    }
+
+    opening.setAtticMuted(player.inAttic);
+
 
 
 
@@ -763,16 +839,31 @@ renderer.setAnimationLoop((now) => {
 
     if (atticPreview) {
         if(player.controls.isLocked){
-            if(!atticHatch.climbing)player.update(dt);
+            if(!atticHatch.climbing &&
+        !atticKabir.active &&
+        !atticInvestigation.active)player.update(dt);
             atticHatch.update(dt);
             atticInvestigation.update(dt);
+        atticKabir.update(dt);
+        burnedDiary.update(dt);
 
             attic.update(dt);
 
+            if(!player.inAttic && !atticHatch.climbing){
+                rooms.update(dt);
+                upstairs.update(dt);
+                windows.update(dt,now);
+                drapes.update(now);
+                details.update(dt,now);
+            }
+
             objective.textContent=
+                (burnedDiary.collected && !player.inAttic ? 'Return to your bedroom' : '') ||
                 
-atticInvestigation.prompt() ||
-                atticHatch.prompt() ||
+(burnedDiary.collected && atticHatch.prompt()) ||
+                    burnedDiary.prompt() ||
+                    atticInvestigation.prompt() ||
+                    atticHatch.prompt() ||
 
                 (player.inAttic
                     ? 'Explore the attic'
@@ -787,6 +878,8 @@ atticInvestigation.prompt() ||
 
         atticHatch.update(dt);
         atticInvestigation.update(dt);
+        atticKabir.update(dt);
+        burnedDiary.update(dt);
 
         if(player.inAttic){
 
@@ -798,6 +891,7 @@ atticInvestigation.prompt() ||
 
             if(player.controls.isLocked &&
                 !atticHatch.climbing &&
+                !atticKabir.active &&
                 !atticInvestigation.active){
 
                 player.update(dt);
@@ -808,6 +902,8 @@ atticInvestigation.prompt() ||
             if(!atticInvestigation.active){
 
                 objective.textContent=
+                    (burnedDiary.collected && atticHatch.prompt()) ||
+                    burnedDiary.prompt() ||
                     atticInvestigation.prompt() ||
                     atticHatch.prompt() ||
                     'Explore the attic';
@@ -833,6 +929,28 @@ atticInvestigation.prompt() ||
         if(hatchPrompt){
             objective.textContent=hatchPrompt;
         }
+    }
+
+
+    // Continue the old journal chapter downstairs.
+    if(burnedDiary.collected && !player.inAttic &&
+        !atticHatch.climbing){
+
+        if(player.controls.isLocked){
+            player.update(dt);
+
+            rooms.update(dt);
+            upstairs.update(dt);
+            windows.update(dt,now);
+            drapes.update(now);
+            details.update(dt,now);
+
+            objective.textContent='Return to your bedroom';
+            objective.hidden=false;
+        }
+
+        renderer.render(scene,camera);
+        return;
     }
 
     if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
