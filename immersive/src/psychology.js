@@ -27,7 +27,7 @@ export function createPsychology(scene, renderer, player, story) {
         update(dt) {
             if(!player.controls.isLocked) return;
 
-            const complete = ['scarf','photo','time','asked']
+            const complete = ['scarf','photo','asked']
                 .every(id=>story.hasEvidence(id));
 
             const target = complete && story.stage !== 'ending' ? 1 : 0;

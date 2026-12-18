@@ -74,7 +74,7 @@
                investigation.active) return;
 
             if(story.stage === 'investigation') {
-                const complete = ['scarf','photo','time','asked']
+                const complete = ['scarf','photo','asked']
                     .every(id => story.hasEvidence(id));
 
                 if(complete) story.advance('investigation');

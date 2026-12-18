@@ -172,12 +172,12 @@ if (photoTest && !memoryTest && !endingsTest) {
     childhood.prime();
 } else if (endingsTest) {
     for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
-    for (const clue of ['scarf','photo','time','asked']) storyEngine.collect(clue);
+    for (const clue of ['scarf','photo','asked']) storyEngine.collect(clue);
     for (const stage of ['investigation','fractured','truth']) storyEngine.advance(stage);
     start.textContent = 'TEST ENDINGS';
 } else if (memoryTest) {
     for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
-    for (const id of ['scarf','photo','time','asked']) storyEngine.collect(id);
+    for (const id of ['scarf','photo','asked']) storyEngine.collect(id);
     start.textContent = 'TEST FINAL MEMORY';
 }
 

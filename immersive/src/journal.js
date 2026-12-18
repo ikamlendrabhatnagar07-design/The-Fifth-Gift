@@ -6,8 +6,6 @@
          'Recovered from the fifth Christmas gift.'],
         ['photo', 'Childhood photograph',
          'A photograph connected to Tara and the past.'],
-        ['time', "Dev's last sighting",
-         'His account of the night Tara disappeared.'],
         ['asked', "Kabir's reaction",
          'His response to the childhood photograph.']
     ];
@@ -42,7 +40,6 @@
         const notes = [
             "Tara's scarf. I remember how we used to share it. Why was it inside my gift?",
             "Isha found our childhood photograph. Looking at it feels like remembering another life.",
-            "Dev says he last saw Tara before dinner. Something about his account bothers me.",
             "Kabir recognised the photograph. Why did he look so uncomfortable?"
         ];
 

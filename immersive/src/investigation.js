@@ -24,7 +24,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     const characters = [
         {
             id:'dev', name:'Dev',
-            audio:devVoice, clue:'time'
+            audio:devVoice
         },
         {
             id:'isha', name:'Isha',
@@ -169,6 +169,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     }
 
     function begin(npc) {
+        if(npc.id === 'dev') return;
         if(!story.hasEvidence('photo') &&
            story.hasEvidence('scarf')) {
             if(npc.id==='kabir') {
@@ -206,7 +207,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     }
 
     function updateObjective() {
-        const count = ['scarf','photo','time','asked']
+        const count = ['scarf','photo','asked']
             .filter(id=>story.hasEvidence(id)).length;
 
         if(!story.hasEvidence('photo')) {
@@ -217,9 +218,9 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
             objective.textContent = 'Show the photograph to Kabir  ·  Tab to open the journal';
             return;
         }
-        objective.textContent = count === 4
+        objective.textContent = count === 3
             ? 'Investigation complete | TAB: Review evidence'
-            : `Investigate Tara's disappearance (${count}/4) | TAB: Journal`;
+            : `Investigate Tara's disappearance (${count}/3) | TAB: Journal`;
     }
 
     function finish(collect = true) {

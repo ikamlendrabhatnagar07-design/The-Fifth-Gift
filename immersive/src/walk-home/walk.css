@@ -37,3 +37,46 @@
 html.walk-show #crosshair,html.walk-show #interaction,html.walk-show #objective,html.walk-show #start-screen{display:none!important}
 @media(max-height:520px){#walk-home .wh-caption{bottom:4%}#walk-home .wh-print{width:82vh;margin-bottom:9vh}#walk-home .wh-place{top:4vh}#walk-home .wh-tools button{width:33px;height:33px}}
 @media(max-width:550px){#walk-home .wh-print{width:88vw;padding:3% 3% 0}#walk-home .wh-place{left:5vw}#walk-home .wh-tools{gap:6px}#walk-home .wh-tools button{width:32px;height:32px}#walk-home .wh-place i{font-size:21px}}
+
+#walk-home[data-beat="road"] .wh-soft,
+#walk-home[data-beat="door"] .wh-soft {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    backdrop-filter: sepia(.23) saturate(.78);
+    background:
+        radial-gradient(
+            ellipse at center,
+            transparent 38%,
+            rgba(78,43,24,.23) 100%
+        ),
+        rgba(255,218,163,.055);
+    box-shadow: inset 0 0 90px rgba(255,228,190,.16);
+}
+
+#walk-home[data-beat="road"] .wh-place {
+    position: absolute;
+    top: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    text-align: center;
+    font-family: Georgia, serif;
+    font-size: 23px;
+    letter-spacing: 5px;
+    color: #fff2db;
+    text-shadow: 0 2px 15px #332211;
+}
+
+#walk-home[data-beat="road"] .wh-place i {
+    display: block;
+    margin-top: 14px;
+    font-size: 16px;
+    letter-spacing: 3px;
+    font-weight: normal;
+}
+
+#walk-home .wh-bloom {
+    background: #fff1d9;
+}
+

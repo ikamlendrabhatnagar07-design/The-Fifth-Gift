@@ -5,7 +5,7 @@ import { buildEndingProps } from './ending-props.js';
 import './endings.css';
 
 const modalPhases = new Set(['choose', 'warning', 'story', 'credits']);
-const needs = ['scarf', 'photo', 'time', 'asked'];
+const needs = ['scarf', 'photo', 'asked'];
 
 export function createEndings({scene, camera, player, story, journal, exterior, opening, sound, preview}) {
     const controls = player.controls;

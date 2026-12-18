@@ -20,7 +20,7 @@ function ui(standalone){
         '<div class="wh-photo" hidden><div class="wh-print"><img alt="Young Tara and Avani in Shimla, sharing a burgundy scarf"><span>Tara &amp; Avani, Shimla</span></div></div>',
         '<div class="wh-loading" hidden></div><div class="wh-caption" role="status" hidden></div>',
         '<div class="wh-hud" hidden>',
-        '<div class="wh-place">Shimla &nbsp; · &nbsp; Years ago<i>Walk home with Tara</i></div>',
+        '<div class="wh-place">SHIMLA · MANY YEARS EARLIER<i>A childhood memory</i></div>',
         '<div class="wh-steps"></div>',
         '<div class="wh-bar">'+tree+'<div class="thread"><b></b></div>'+house+'</div>',
         '<div class="wh-tools"><button title="Switch camera (C)" aria-label="Switch camera" class="wh-view">'+turn+'</button><button title="Sound (M)" aria-label="Mute sound" class="wh-mute">'+soundIcon+'</button><button title="Pause" aria-label="Pause" class="wh-stop">'+pauseIcon+'</button></div></div>',
@@ -73,7 +73,7 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         wasExposure=renderer.toneMappingExposure;
         time=travelled=held=0;signal=-1;front=false;autoShot=true;paused=false;
         pair?.reset();u.view.setAttribute('aria-pressed','false');
-        p=walkState();prev=0;backMix=1;
+        p=walkState();p.s=26;p.way=-1;prev=0;backMix=1;
         document.documentElement.classList.add('walk-show');
         u.root.hidden=false;u.loading.hidden=u.pause.hidden=u.hud.hidden=u.photo.hidden=true;
         u.bloom.style.opacity=0;u.caption.style.opacity=1;
@@ -176,7 +176,7 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         if(state==='road')travel(p,dt,go,steer);
         if(p.s>END-3)front=false;
         if(p.moved)travelled+=dt;
-        if(prevS<4.1&&p.s>=4.1&&signal<0){
+        if(prevS<28&&p.s>=28&&signal<0){
             signal=time;audio.play('tara',1);audio.level('music',.095);
             subtitle('Tara','Now you can’t leave me behind.');
         }
@@ -194,11 +194,11 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         pair.update(p,dt,time,smile,smooth(door));
         roadCamera(dt,smooth(held/2.5),smooth(door));
         env.update(dt,p,cam,time,door);
-        u.place.style.opacity=String(1-smooth((travelled-1.5)/1.25));
+        u.place.style.opacity=String(1-smooth((held-4)/1.5));
         u.steps.style.opacity=String(1-smooth((travelled-.65)/1.2));
-        u.fill.style.width=(100*p.s/END)+'%';u.bar.hidden=door>0;
+        u.fill.style.width=(100*clamp((p.s-26)/(END-26)))+'%';u.bar.hidden=door>0;
         u.tools.style.opacity=door>0?'0':'1';
-        u.bloom.style.opacity=String(Math.max(1-smooth(held/.85),smooth((door-.85)/1.22)));
+        u.bloom.style.opacity=String(Math.max(1-smooth(held/2.2),smooth((door-.85)/1.22)));
         renderer.render(scene,cam);
         if(door>.55) {
             const fade=1-smooth((door-.55)/1.45);
@@ -236,8 +236,8 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
             cabinMix(1-smooth(clock/1.66));
             if(clock>=2.56){
                 setMode('road');u.photo.hidden=true;u.hud.hidden=false;
-                renderer.toneMappingExposure=1.01;
-                audio.play('wind',.165,true);prev=heading(0,-1);
+                renderer.toneMappingExposure=1.12;
+                audio.play('wind',.165,true);prev=heading(p.s,-1);
             }
         }
         if(state==='road'||state==='door'){held+=dt;renderRoad(dt)}
