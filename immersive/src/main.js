@@ -1,3 +1,6 @@
+import { createMedicationInteraction } from './medication-interaction.js';
+import { createMedicationProps } from './medication-props.js';
+import { createMedicationDistress } from './medication-distress.js';
 import { createStoragePhysics } from './storage-physics.js';
 import { createWalkHome } from './walk-home/walk.js';
 // The Fifth Gift | Three endings 10
@@ -248,6 +251,28 @@ const storagePhysics=createStoragePhysics(
     playerColliders
 );
 
+const medicationProps = createMedicationProps(scene);
+
+const medicationDistress = createMedicationDistress(renderer, player);
+
+const medicationInteraction = createMedicationInteraction({
+    props: medicationProps,
+    camera,
+    player,
+    story: storyEngine,
+    distress: medicationDistress,
+    canInteract: () =>
+        !dialogue.active &&
+        !giftInteraction.active &&
+        !childhood.active &&
+        !journal.active &&
+        !investigation.active &&
+        !fracturedMemory.active &&
+        !finalMemory.active &&
+        !epilogue.active
+});
+
+
 let previous = performance.now();
 
 renderer.setAnimationLoop((now) => {
@@ -265,13 +290,47 @@ renderer.setAnimationLoop((now) => {
         return;
     }
 
-    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+    if (!medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
     avani.update(dt);
     dialogue.update();
     giftInteraction.update();
     investigation.update();
-    psychology.update(dt);
-    fracturedMemory.update(dt);
+    if (
+        storyEngine.stage === 'investigation' &&
+        storyEngine.hasEvidence('asked') &&
+        !investigation.active &&
+        !childhood.active &&
+        !journal.active &&
+        !memoryTest &&
+        !endingsTest &&
+        player.controls.isLocked &&
+        medicationDistress.phase === 'idle'
+    ) {
+        medicationDistress.start();
+    }
+
+    if (medicationDistress.active) {
+        medicationDistress.update(dt);
+        medicationInteraction.update(dt);
+
+
+        avani.setDistress?.(medicationDistress.intensity);
+        sound.setDistress?.(medicationDistress.intensity);
+
+        objective.textContent =
+            medicationDistress.phase === 'recovery' ? 'Regaining composure...' : medicationDistress.intensity < 0.4
+            ? 'Something feels wrong...'
+            : 'Find your medication upstairs';
+    } else if (medicationDistress.phase === 'idle') {
+        psychology.update(dt);
+    } else {
+        medicationInteraction.update(dt);
+        avani.setDistress?.(0);
+        sound.setDistress?.(0);
+    }
+    if (!medicationDistress.active) {
+        fracturedMemory.update(dt);
+    }
     finalMemory.update(dt);
     epilogue.update(dt);
     footprints.update();
