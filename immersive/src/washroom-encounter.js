@@ -14,6 +14,11 @@ export function createWashroomEncounter({
     const objective = document.querySelector('#objective');
 
     let phase = 'waiting';
+    let journalCompleted = false;
+
+    window.addEventListener('journal-completed', () => {
+        journalCompleted = true;
+    });
     let elapsed = 0;
     let waypoint = 0;
     let recoil = 0;
@@ -85,25 +90,18 @@ export function createWashroomEncounter({
                 'Clickable washroom door'
             )?.userData.scriptedDoor;
 
-            if (!isha || !door) return;
+            
 
-            if (!player.controls.isLocked) return;
+            if (!player.controls.isLocked && phase === 'approach') return;
 
             if (phase === 'waiting') {
-                if (!story.hasEvidence('journal-written') ||
+                if ((!journalCompleted && !story.hasEvidence('journal-written')) ||
                     journal.active || dialogue.active) return;
 
-                cast.controlIsha(true);
-
-                isha.position.set(
-                    doorX, B.base+.02, -4.05
-                );
-
-                isha.rotation.y = 0;
-
-                door.setOpen(false);
+                
 
                 phase = 'fatigue';
+                console.log('[STORY] Fatigue started');
                 elapsed = 0;
                 objective.hidden = true;
                 player.resetMovement?.();
@@ -114,21 +112,48 @@ export function createWashroomEncounter({
             if (phase === 'fatigue') {
                 elapsed += dt;
 
-                if (elapsed < 2.8) return;
+                if (elapsed < 4) return;
 
                 phase = 'thought';
+                console.log('[STORY] Avani inner thought');
 
                 dialogue.playScripted(
                     journalClosingThought,
                     () => {
                         objective.textContent = 'Wash your face';
                         objective.hidden = false;
-                        phase = 'approach';
+                        phase = 'prepare-bathroom';
                     }
                 );
 
                 return;
             }
+
+            if (phase === 'prepare-bathroom') {
+                if (!isha || !door) {
+                    if (!this.reportedMissing) {
+                        console.error(
+                            '[STORY] Missing bathroom dependency',
+                            {isha: !!isha, door: !!door}
+                        );
+                        this.reportedMissing = true;
+                    }
+                    return;
+                }
+
+                cast.controlIsha(true);
+                isha.position.set(
+                    doorX, B.base+.02, -4.05
+                );
+                isha.rotation.y = 0;
+                door.setOpen(false);
+
+                phase = 'approach';
+                console.log('[STORY] Isha inside bathroom');
+                return;
+            }
+
+            if (!isha || !door) return;
 
             if (phase === 'approach') {
                 const distance = Math.hypot(

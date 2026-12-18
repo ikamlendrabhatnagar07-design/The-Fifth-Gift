@@ -239,6 +239,9 @@ export function createJournal(player, story, canOpen = () => true) {
     let stopWriting = [];
     const written = new Set();
 
+    
+
+
     function finishWriting() {
         stopWriting.forEach(stop => stop());
         stopWriting = [];
@@ -342,10 +345,13 @@ export function createJournal(player, story, canOpen = () => true) {
         if(active) { render(); setupDiaryMotion(); } else {
     finishWriting();
 
+    
     if (story.hasEvidence('cafe-memory') &&
-        written.size >= 4) {
+        !story.hasEvidence('journal-written')) {
+
 
         story.collect('journal-written');
+window.dispatchEvent(new Event('journal-completed'));
 
         const bathroomObjective =
             document.querySelector('#objective');

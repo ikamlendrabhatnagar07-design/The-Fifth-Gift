@@ -137,6 +137,34 @@ export function buildExterior(scene,renderer,camera,getControls){
     for(let i=0;i<6;i++)box(chimney,.69,.017,.67,0,9.64+i*.20,0,timber,.002);
     box(chimney,.83,.10,.81,0,10.90,0,masonry,.018);
     box(chimney,.88,.05,.86,0,10.98,0,snow,.018);
+    // Conceal chimney surfaces beneath the roof.
+    const chimneyPitch=(R.ridge-R.eave)/R.halfSpan;
+
+    for(const child of chimney.children){
+        if(!child.isMesh) continue;
+
+        const geo=child.geometry.clone();
+        const pos=geo.attributes.position;
+
+        for(let i=0;i<pos.count;i++){
+            const x=pos.getX(i)+child.position.x;
+            const roofY=R.ridge-
+                Math.abs(x)*chimneyPitch-.08;
+
+            const y=pos.getY(i)+child.position.y;
+
+            if(y<roofY){
+                pos.setY(i,roofY-child.position.y);
+            }
+        }
+
+        pos.needsUpdate=true;
+        geo.computeVertexNormals();
+        geo.computeBoundingBox();
+        geo.computeBoundingSphere();
+        child.geometry=geo;
+    }
+
     // Low, open-front porch; snow-covered eaves are completely OUTSIDE the cabin.
     const porch=group('Covered timber porch',O.porch.x,0,O.porch.z);
     const n=13;

@@ -9,13 +9,13 @@
         position:fixed;
         inset:0;
         pointer-events:none;
-        z-index:8;
+        z-index:900;
         opacity:0;
         background:linear-gradient(
             to bottom,
             rgba(0,0,0,.85),
-            transparent 38%,
-            transparent 62%,
+            rgba(0,0,0,.35) 38%,
+            rgba(0,0,0,.35) 62%,
             rgba(0,0,0,.85)
         );
     `;
@@ -40,22 +40,24 @@
 
             elapsed += dt;
 
-            const strength = Math.max(0,1-elapsed/2.8);
+            const strength = Math.max(0,
+        Math.min(1,elapsed/.5,(4-elapsed)/.7)
+    );
             const blink = Math.pow(
                 Math.max(0,Math.sin(elapsed*1.8)),8
             );
 
             overlay.style.opacity =
-                strength*(.12+blink*.55);
+                strength*(.48+blink*.48);
 
             if (!reduced.matches) {
                 previousRoll =
-                    Math.sin(elapsed*1.4)*.005*strength;
+                    Math.sin(elapsed*2.2)*.025*strength;
 
                 camera.rotation.z += previousRoll;
             }
 
-            if (elapsed >= 2.8) {
+            if (elapsed >= 4) {
                 active = false;
                 overlay.style.opacity = 0;
             }
