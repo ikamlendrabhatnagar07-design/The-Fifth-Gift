@@ -661,7 +661,11 @@ perfPanel.style.cssText=`
     pointer-events:none;
 `;
 
-document.body.appendChild(perfPanel);
+
+if (new URLSearchParams(location.search).get('debug') === '1') {
+    document.body.appendChild(perfPanel);
+}
+
 
 renderer.setAnimationLoop((now) => {
 
