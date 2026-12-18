@@ -233,6 +233,10 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
 
             if(player.controls.isLocked && !journal.active && !active) {
                 for(const npc of characters) {
+                    // Prevent completed Kabir dialogue from repeating.
+                    if(npc.id === 'kabir' &&
+                       story.hasEvidence('asked')) continue;
+
                     const pos = cast.characters[npc.id]?.position
                         || npc.position;
 
