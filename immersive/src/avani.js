@@ -6,6 +6,13 @@ export function createAvani(scene, camera) {
     const body = new THREE.Group();
     scene.add(body);
 
+    let distress=0;
+    let tremorTime=0;
+
+    const reducedMotion=window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+    );
+
     let mixer;
     let currentAction;
     let thirdPerson = false;
@@ -112,6 +119,23 @@ export function createAvani(scene, camera) {
 
         if (mixer) mixer.update(dt);
 
+        tremorTime+=dt;
+
+        const strength=reducedMotion.matches
+            ?0:distress;
+
+        body.rotation.z=strength*(
+            Math.sin(tremorTime*9)*.012+
+            Math.sin(tremorTime*17)*.006
+        );
+
+        body.rotation.x=strength*(
+            Math.sin(tremorTime*7)*.009
+        );
+
+        body.position.y+=strength*
+            Math.sin(tremorTime*12)*.004;
+
         previous.copy(camera.position);
     }
 
@@ -119,6 +143,10 @@ export function createAvani(scene, camera) {
         body,
         update,
         play,
+
+        setDistress(value){
+            distress=THREE.MathUtils.clamp(value,0,1);
+        },
         get thirdPerson() {
             return thirdPerson;
         },

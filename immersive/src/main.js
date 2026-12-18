@@ -1,3 +1,6 @@
+
+
+import { createStoragePhysics } from './storage-physics.js';
 // The Fifth Gift | Three endings 10
 import { createEndings } from './endings.js';
 // The Fifth Gift | Memory chapter 09
@@ -141,6 +144,7 @@ if (endingsTest) {
 } else if (memoryTest) {
     for (const stage of ['arrival','gift','scarf','memory']) storyEngine.advance(stage);
     for (const id of ['scarf','photo','time','asked']) storyEngine.collect(id);
+    storyEngine.collect('medication-complete');
     start.textContent = 'TEST FINAL MEMORY';
 }
 
@@ -187,6 +191,18 @@ window.addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
 });
 
+const storagePhysics=createStoragePhysics(
+    scene,camera,player,
+    ()=>!dialogue.active &&
+        !giftInteraction.active &&
+        !journal.active &&
+        !investigation.active &&
+        !fracturedMemory.active &&
+        !finalMemory.active &&
+        !epilogue.active,
+    playerColliders
+);
+
 let previous = performance.now();
 
 renderer.setAnimationLoop((now) => {
@@ -205,6 +221,7 @@ renderer.setAnimationLoop((now) => {
     footprints.update();
     cast.update(dt, dialogue.active || giftInteraction.active || journal.active || investigation.active || fracturedMemory.active || finalMemory.active || epilogue.active || !player.controls.isLocked);
     rooms.update(dt);
+    storagePhysics.update(dt);
     exterior.update(dt);
     details.update(dt, now);
     library.update(now);

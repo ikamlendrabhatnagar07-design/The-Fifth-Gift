@@ -4,6 +4,14 @@ export function createSound(camera,scene) {
     const listener=new THREE.AudioListener();
     camera.add(listener);
 
+    const distressFilter=listener.context.createBiquadFilter();
+
+    distressFilter.type='lowpass';
+    distressFilter.frequency.value=20000;
+    distressFilter.Q.value=.45;
+
+    listener.setFilter(distressFilter);
+
     const loader=new THREE.AudioLoader();
     const music=new THREE.Audio(listener);
     const fire=new THREE.PositionalAudio(listener);
@@ -51,7 +59,23 @@ export function createSound(camera,scene) {
         }
     }
 
-    return {start, setMemoryMix(factor) {
+    return {
+        start,
+
+        setDistress(value){
+            const amount=THREE.MathUtils.clamp(value,0,1);
+
+            const frequency=20000*
+                Math.pow(650/20000,amount);
+
+            distressFilter.frequency.setTargetAtTime(
+                frequency,
+                listener.context.currentTime,
+                .15
+            );
+        },
+
+        setMemoryMix(factor) {
         memoryMix = factor;
         if (music.buffer) music.setVolume(.22 * factor);
     }};

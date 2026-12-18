@@ -84,13 +84,50 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     function base(name,cfg,hasSink=false){
         const g=group(name,cfg),w=cfg.width,d=cfg.depth,h=cfg.height;
         box(g,w-.04,.08,d-.07,0,.075,0,trim);
-        box(g,w,hasSink?.64:.76,d,0,hasSink?.40:.46,0,sage);
+        // Hollow cabinet construction
+        const bh=hasSink?.64:.76;
+        const by=hasSink?.40:.46;
+        const t=.035;
+
+        for(const side of [-1,1]){
+            box(g,t,bh,d,side*(w/2-t/2),by,0,sage);
+        }
+
+        box(g,w-2*t,bh,t,0,by,-d/2+t/2,sage);
+        box(g,w-2*t,t,d,0,by-bh/2+t/2,0,wood);
+
+        if(!hasSink){
+            box(g,w-2*t,t,d-.04,0,.43,-.01,oak);
+        }
+
         const n=w>1?2:1;
+
         for(let i=0;i<n;i++){
-            const x=(i-(n-1)/2)*w/n,ww=w/n-.035;
-            box(g,ww,hasSink?.56:.66,.036,x,hasSink?.41:.46,d/2+.012,wood);
-            box(g,ww-.095,hasSink?.45:.55,.021,x,hasSink?.41:.46,d/2+.033,oak);
-            pull(g,x,hasSink?.60:.70,d/2+.053);
+            const x=(i-(n-1)/2)*w/n;
+            const ww=w/n-.035;
+            const side=i===0?-1:1;
+            const hingeX=x+side*ww/2;
+            const hinge=new THREE.Group();
+
+            hinge.position.set(hingeX,0,d/2+.012);
+            g.add(hinge);
+
+            const localX=x-hingeX;
+
+            box(hinge,ww,hasSink?.56:.66,.036,
+                localX,hasSink?.41:.46,0,wood);
+
+            box(hinge,ww-.095,hasSink?.45:.55,.021,
+                localX,hasSink?.41:.46,.021,oak);
+
+            pull(hinge,localX,hasSink?.60:.70,.041);
+
+            hinge.userData.storageDoor={
+                label:name,
+                target:0,
+                angle:side*Math.PI*.48,
+                width:ww
+            };
         }
         if(hasSink)box(g,.69,.15,.04,0,.79,d/2+.015,ceramic);
         if(!hasSink)box(g,w+.025,.06,d+.035,0,h-.03,0,oak);
@@ -109,13 +146,150 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         }
         solid(g);return g;
     }
-    base('Farmhouse sink cabinet',K.sink,true);base('Preparation cabinet',K.prep);base('Kitchen cupboard',K.cupboard);
+    base('Farmhouse sink cabinet',K.sink,true);{
+        const cfg=K.prep;
+        const g=group('Preparation drawers',cfg);
+        const w=cfg.width,d=cfg.depth,h=cfg.height;
+
+        // Cabinet frame.
+        box(g,w-.04,.08,d-.07,0,.075,0,trim);
+
+        for(const side of [-1,1]){
+            box(g,.035,.76,d,
+                side*(w/2-.0175),.46,0,sage);
+        }
+
+        box(g,w-.07,.76,.035,0,.46,-d/2+.0175,sage);
+        box(g,w+.025,.06,d+.035,0,h-.03,0,oak);
+
+        // Three independently sliding drawers.
+        for(let i=0;i<3;i++){
+
+            const y=.24+i*.245;
+            const drawer=new THREE.Group();
+
+            drawer.position.set(0,y,0);
+            g.add(drawer);
+
+            const dw=w-.075;
+            const dd=d-.09;
+
+            box(drawer,w-.025,.225,.036,
+                0,0,d/2+.012,wood);
+
+            box(drawer,w-.11,.155,.021,
+                0,0,d/2+.033,oak);
+
+            pull(drawer,0,0,d/2+.053);
+
+            // Hollow drawer tray.
+            box(drawer,dw,.025,dd,0,-.09,-.015,oak);
+
+            for(const side of [-1,1]){
+                box(drawer,.025,.15,dd,
+                    side*(dw/2-.0125),-.015,-.015,wood);
+            }
+
+            box(drawer,dw,.15,.025,
+                0,-.015,-dd/2,wood);
+
+            // Searchable everyday objects.
+            if(i===2){
+                for(let j=0;j<3;j++){
+                    box(drawer,.025,.018,.22,
+                        -.12+j*.10,-.06,0,steel);
+                }
+            }
+
+            if(i===1){
+                box(drawer,.23,.045,.24,
+                    0,-.05,-.04,cloth);
+            }
+
+            if(i===0){
+                box(drawer,.16,.08,.12,
+                    -.08,-.035,-.10,ivory);
+            }
+
+            drawer.userData.storageDoor={
+                label:['Bottom drawer','Middle drawer','Top drawer'][i],
+                target:0,
+                angle:.34,
+                type:'slide',
+                width:dw
+            };
+        }
+
+        solid(g);
+    }base('Kitchen cupboard',K.cupboard);
     const refrigerator=group('Vintage refrigerator',K.fridge);
-    box(refrigerator,.69,1.64,.68,0,.86,0,ivory,.08);
-    box(refrigerator,.65,.47,.07,0,1.45,.36,ivory,.055);
-    box(refrigerator,.65,1.07,.07,0,.64,.36,ivory,.055);
-    box(refrigerator,.64,.019,.006,0,1.19,.40,iron);
-    for(const y of [.99,1.36])box(refrigerator,.035,.17,.045,-.24,y,.42,brass,.012);
+
+    // Insulated hollow refrigerator body.
+    const lining=material(0xf0eee6,.28);
+    const shelfMat=material(0xc5d2d4,.25,.15);
+
+    for(const side of [-1,1]){
+        box(refrigerator,.055,1.64,.68,
+            side*.317,.86,0,ivory,.025);
+    }
+
+    box(refrigerator,.69,1.64,.055,0,.86,-.312,ivory);
+    box(refrigerator,.69,.055,.68,0,1.65,0,ivory);
+    box(refrigerator,.69,.065,.68,0,.075,0,ivory);
+
+    // Separate freezer and refrigerator compartments.
+    box(refrigerator,.59,.045,.60,0,1.19,-.015,lining);
+
+    for(const y of [.38,.70,.98]){
+        box(refrigerator,.59,.022,.55,0,y,-.035,shelfMat);
+    }
+
+    function fridgeDoor(y,height,label,handleY){
+
+        const hinge=new THREE.Group();
+        hinge.position.set(.325,y,.36);
+        refrigerator.add(hinge);
+
+        box(hinge,.65,height,.07,-.325,0,0,ivory,.055);
+
+        box(hinge,.59,height-.06,.035,
+            -.325,0,-.045,lining,.012);
+
+        box(hinge,.035,.17,.045,
+            -.565,handleY,.06,brass,.012);
+
+        hinge.userData.storageDoor={
+            label,
+            target:0,
+            angle:Math.PI*.48,
+            width:.65
+        };
+
+        return hinge;
+    }
+
+    const freezerDoor=fridgeDoor(1.45,.47,'Freezer',-.09);
+    const fridgeMainDoor=fridgeDoor(.64,1.07,'Refrigerator',.35);
+
+    // Interior food and containers.
+    const milk=material(0xf3eee1,.45);
+    const green=material(0x537b3c,.55);
+    const red=material(0x993a30,.45);
+
+    box(refrigerator,.13,.23,.12,-.17,.51,-.12,milk);
+    box(refrigerator,.13,.035,.12,-.17,.64,-.12,green);
+
+    for(let i=0;i<3;i++){
+        ball(refrigerator,.055,-.15+i*.13,.77,-.08,red);
+    }
+
+    cyl(refrigerator,.055,.055,.19,.18,.49,-.14,green);
+    cyl(refrigerator,.058,.058,.025,.18,.595,-.14,steel);
+
+    const fridgeLamp=light(refrigerator,0xe1efff,0,1.5,0,1.08,.12);
+
+    fridgeMainDoor.userData.storageDoor.interiorLight=fridgeLamp;
+
     solid(refrigerator);
     // Detailed, compact cast-iron range; the existing kitchen layout is unchanged.
     const castIron=material(0x353332,.63,.30);
