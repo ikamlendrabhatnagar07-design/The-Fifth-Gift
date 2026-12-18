@@ -206,7 +206,9 @@ export function createDialogue(camera, player, cast, story) {
                     camera.position.z-character.position.z
                 );
 
-                if(distance < 2.2)
+                if(distance < 2.2 &&
+                    Math.abs(camera.position.y -
+                    (character.position.y + 1.7)) < 2.0)
                     candidates.push({name,distance});
             }
 

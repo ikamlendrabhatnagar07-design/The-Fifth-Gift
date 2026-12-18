@@ -1,3 +1,4 @@
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -111,12 +112,286 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     }
     base('Farmhouse sink cabinet',K.sink,true);base('Preparation cabinet',K.prep);base('Kitchen cupboard',K.cupboard);
     const refrigerator=group('Vintage refrigerator',K.fridge);
-    box(refrigerator,.69,1.64,.68,0,.86,0,ivory,.08);
+
+    // Hollow refrigerator body
+    box(refrigerator,.69,1.64,.07,0,.86,-.30,ivory);
+    for(const x of [-.31,.31])
+        box(refrigerator,.07,1.64,.68,x,.86,0,ivory);
+
+    for(const y of [.075,1.19,1.64])
+        box(refrigerator,.62,.07,.68,0,y,0,ivory);
+
     box(refrigerator,.65,.47,.07,0,1.45,.36,ivory,.055);
-    box(refrigerator,.65,1.07,.07,0,.64,.36,ivory,.055);
-    box(refrigerator,.64,.019,.006,0,1.19,.40,iron);
-    for(const y of [.99,1.36])box(refrigerator,.035,.17,.045,-.24,y,.42,brass,.012);
+    box(refrigerator,.035,.17,.045,-.24,1.36,.42,brass);
+
+    // Hinged lower door
+    const fridgeDoor=new THREE.Group();
+    fridgeDoor.name='Christmas fridge door';
+    fridgeDoor.position.set(.325,0,.36);
+    refrigerator.add(fridgeDoor);
+
+    box(fridgeDoor,.65,1.07,.07,-.325,.64,0,ivory,.055);
+    box(fridgeDoor,.035,.17,.045,-.565,.99,.06,brass);
+
+    box(refrigerator,.59,.025,.56,0,.78,0,ceramic);
+    box(refrigerator,.59,.025,.56,0,.40,0,ceramic);
+
+    // Photogrammetry Christmas cake
+    const cake=new THREE.Group();
+    cake.name='Christmas cake';
+    cake.visible=false;
+    cake.userData.npcOnly='isha';
+    cake.position.set(0,.81,0);
+    refrigerator.add(cake);
+
+    const gold=material(0xd5ad57,.4,.5);
+
+    const cakeLoader=new GLTFLoader();
+
+    cakeLoader.load(
+        '/immersive/public/assets/food/strawberry_chocolate_cake/cake.gltf',
+        gltf=>{
+            const model=gltf.scene;
+
+            model.updateMatrixWorld(true);
+
+            const bounds=new THREE.Box3().setFromObject(model);
+            const size=bounds.getSize(new THREE.Vector3());
+
+            const scale=Math.min(
+                .46/Math.max(size.x,size.z),
+                .30/size.y
+            );
+
+            model.scale.multiplyScalar(scale);
+            model.updateMatrixWorld(true);
+
+            const fitted=new THREE.Box3().setFromObject(model);
+            const center=fitted.getCenter(new THREE.Vector3());
+
+            model.position.x-=center.x;
+            model.position.z-=center.z;
+            model.position.y-=fitted.min.y;
+
+            model.traverse(obj=>{
+                if(obj.isMesh){
+                    obj.castShadow=true;
+                    obj.receiveShadow=true;
+                }
+            });
+
+            cake.add(model);
+            console.log('Realistic Christmas cake loaded');
+        },
+        undefined,
+        error=>console.error('Cake loading failed:',error)
+    );
+
+    // Cached realistic refrigerator assets
+    const foodCache=new Map();
+    const fridgeFood=[];
+
+    function loadFood(asset){
+        if(!foodCache.has(asset)){
+            foodCache.set(asset,cakeLoader.loadAsync(
+                '/immersive/public/assets/food/'+asset+'/model.gltf'
+            ));
+        }
+        return foodCache.get(asset);
+    }
+
+    function addFood(asset,parent,x,y,z,width,height,yaw=0){
+        const holder=new THREE.Group();
+        holder.position.set(x,y,z);
+        holder.rotation.y=yaw;
+        holder.visible=false;
+        fridgeFood.push(holder);
+        parent.add(holder);
+
+        loadFood(asset).then(gltf=>{
+            const model=gltf.scene.clone(true);
+            model.updateMatrixWorld(true);
+
+            const bounds=new THREE.Box3().setFromObject(model);
+            const size=bounds.getSize(new THREE.Vector3());
+
+            model.scale.multiplyScalar(Math.min(
+                width/Math.max(size.x,size.z),
+                height/size.y
+            ));
+
+            model.updateMatrixWorld(true);
+
+            const fitted=new THREE.Box3().setFromObject(model);
+            const center=fitted.getCenter(new THREE.Vector3());
+
+            model.position.x-=center.x;
+            model.position.z-=center.z;
+            model.position.y-=fitted.min.y;
+
+            model.traverse(obj=>{
+                if(obj.isMesh){
+                    obj.castShadow=false;
+                    obj.receiveShadow=true;
+                }
+            });
+
+            holder.add(model);
+        }).catch(error=>{
+            console.warn('Food unavailable:',asset,error);
+        });
+    }
+
+    // Naturally arranged refrigerated groceries
+    addFood('CheeseBox_01',refrigerator,
+        -.17,.413,.09,.15,.10,.12);
+
+    addFood('long_life_food',refrigerator,
+        -.09,.413,-.15,.36,.27,.02);
+
+    addFood('plastic_container',refrigerator,
+        .16,.413,.09,.18,.13,-.08);
+
+    // Vegetable crisper
+    const drawer=new THREE.MeshStandardMaterial({
+        color:0xc3d2d7,
+        transparent:true,
+        opacity:.38,
+        roughness:.25,
+        depthWrite:false
+    });
+
+    box(refrigerator,.55,.035,.48,0,.13,0,ceramic);
+    box(refrigerator,.55,.12,.025,0,.19,.24,drawer);
+
+    addFood('food_avocado_01',refrigerator,
+        -.15,.148,.07,.12,.10,.8);
+
+    addFood('food_avocado_01',refrigerator,
+        -.10,.148,-.06,.11,.10,2.1);
+
+    addFood('food_ginger_01',refrigerator,
+        .15,.148,-.08,.13,.09,.5);
+
+    addFood('food_lime_01',refrigerator,
+        .07,.148,.12,.065,.07,1.2);
+
+    addFood('food_lime_01',refrigerator,
+        .16,.148,.10,.065,.07,2.2);
+
+    // Door shelves with retaining rails
+    for(const y of [.27,.65]){
+        box(fridgeDoor,.56,.025,.13,-.325,y,-.09,ceramic);
+        box(fridgeDoor,.56,.07,.018,-.325,y+.045,-.155,ceramic);
+    }
+
+    addFood('CheeseBox_01',fridgeDoor,
+        -.22,.283,-.09,.14,.10,.02);
+
+    addFood('CheeseBox_01',fridgeDoor,
+        -.40,.283,-.09,.14,.10,-.02);
+
     solid(refrigerator);
+
+    // Interactive refrigerator
+    let fridgeOpen=false;
+    let fridgeReserved=false;
+
+    const fridgeLight=new THREE.PointLight(0xe5efff,0,1.8);
+    fridgeLight.position.set(0,1.08,.12);
+    refrigerator.add(fridgeLight);
+
+    const fridgePrompt=document.createElement('div');
+    fridgePrompt.style.cssText=
+        'position:fixed;top:57%;left:50%;'+
+        'transform:translateX(-50%);color:white;'+
+        'background:rgba(0,0,0,.7);padding:6px 10px;'+
+        'font:12px Arial;z-index:30;pointer-events:none';
+
+    fridgePrompt.hidden=true;
+    document.body.appendChild(fridgePrompt);
+
+    function lookingAtFridge(){
+        if(!getControls()?.isLocked)return false;
+
+        const target=refrigerator.getWorldPosition(
+            new THREE.Vector3()
+        );
+        target.y=.95;
+
+        const direction=target.sub(camera.position);
+        if(direction.length()>2.5)return false;
+
+        const forward=camera.getWorldDirection(
+            new THREE.Vector3()
+        );
+
+        return forward.dot(direction.normalize())>.72;
+    }
+
+    window.addEventListener('keydown',e=>{
+        if(e.code!=='KeyE'||e.repeat)return;
+        if(fridgeReserved || !lookingAtFridge())return;
+
+        fridgeOpen=!fridgeOpen;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        console.log('Fridge open:',fridgeOpen);
+    },true);
+
+    refrigerator.userData.celebration={
+        reserve(value){
+            fridgeReserved=value;
+        },
+        open(value){
+            fridgeOpen=value;
+        },
+        get ready(){
+            return cake.children.length>0;
+        },
+        takeCake(holder){
+            holder.add(cake);
+            cake.position.set(0,1.08,.44);
+            cake.rotation.set(0,0,0);
+            cake.visible=true;
+        },
+        serveCake(){
+            scene.add(cake);
+            cake.position.set(-3.45,.78,1.65);
+            cake.rotation.set(0,0,0);
+            cake.visible=true;
+        }
+    };
+
+    function animateFridge(){
+        const target=fridgeOpen?1.65:0;
+
+        fridgeDoor.rotation.y=THREE.MathUtils.lerp(
+            fridgeDoor.rotation.y,target,.09
+        );
+
+        const visible=fridgeDoor.rotation.y>.12;
+        if(cake.parent===refrigerator)cake.visible=visible;
+        for(const food of fridgeFood)food.visible=visible;
+        fridgeLight.intensity=visible?
+            fridgeDoor.rotation.y*.22:0;
+
+        fridgePrompt.hidden=fridgeReserved || !lookingAtFridge();
+        fridgePrompt.textContent=fridgeOpen?
+            '[E] Close refrigerator':'[E] Open refrigerator';
+
+        
+    }
+
+    
+
+
+    // Development preview
+    if(import.meta.env.DEV &&
+       new URLSearchParams(location.search).has('cakeTest')){
+        
+    }
+
     // Detailed, compact cast-iron range; the existing kitchen layout is unchanged.
     const castIron=material(0x353332,.63,.30);
     const castEdge=material(0x595650,.48,.38);
@@ -291,6 +566,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         cyl(teaSet,.041,.041,.004,x,.116,0,tea);
     }
     const fruit=group('Fruit bowl',K.fruit);
+    fruit.position.z=1.22;
     cyl(fruit,.155,.09,.075,0,.043,0,ceramic);
     for(let i=0;i<5;i++)ball(fruit,.043,Math.sin(i*2.4)*.085,.10,Math.cos(i*2.4)*.085,material(i%2?0xd19b42:0xa94635));
     const cutting=group('Cutting board with chef knife',K.board);
@@ -555,6 +831,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     }
 
     function update(dt){
+            animateFridge();
         updateBedroomDoor(dt);
         if(getControls().isLocked){
             ray.setFromCamera(center,camera);ray.far=2.3;

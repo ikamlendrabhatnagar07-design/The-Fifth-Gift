@@ -1,3 +1,5 @@
+import { createCelebration } from './celebration.js';
+import { createPostMedication } from './post-medication.js';
 import { createWalkHome } from './walk-home/walk.js';
 // The Fifth Gift | Three endings 10
 import { createEndings } from './endings.js';
@@ -112,6 +114,22 @@ const crosshair = document.querySelector('#crosshair');
 const objective = document.querySelector('#objective');
 
 const opening = createOpening();
+
+const celebration=createCelebration({
+    camera,player,cast,scene,avani,sound
+});
+
+const postMedication = createPostMedication({
+    camera,player,sound,onComplete:()=>celebration.begin()
+});
+
+const medicationTest = import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('medicationTest') === '1';
+
+if (medicationTest) {
+    start.textContent = 'TEST BEDROOM CUTSCENE';
+}
 const storyEngine = createStoryEngine();
 const childhood = createWalkHome({
     renderer, player, cast, story: storyEngine, opening, sound,
@@ -182,6 +200,63 @@ if (photoTest && !memoryTest && !endingsTest) {
 }
 
 start.addEventListener('click', () => {
+    if (medicationTest &&
+        new URLSearchParams(location.search).has('kitchenTest')) {
+
+        for (const stage of ['arrival','gift','scarf','memory'])
+            storyEngine.advance(stage);
+
+        storyEngine.collect('scarf');
+        storyEngine.collect('photo');
+
+        player.resetMovement();
+        camera.position.set(-3.75,1.7,3.15);
+        camera.lookAt(-5.35,.95,2.96);
+
+        menu.hidden=true;
+        sound.start();
+        player.controls.lock();
+
+        objective.textContent='Test refrigerator';
+        return;
+    }
+
+    if (medicationTest &&
+        new URLSearchParams(location.search).has('celebrationTest')) {
+
+        for(const stage of ['arrival','gift','scarf','memory'])
+            storyEngine.advance(stage);
+
+        storyEngine.collect('scarf');
+        storyEngine.collect('photo');
+
+        player.resetMovement();
+        camera.position.set(-1.5,1.7,3.1);
+        camera.lookAt(-3.45,1.2,1.65);
+
+        menu.hidden=true;
+        sound.start();
+        player.controls.lock();
+
+        celebration.begin();
+        return;
+    }
+
+    if (medicationTest && !postMedication.active) {
+        for (const stage of ['arrival','gift','scarf','memory'])
+            storyEngine.advance(stage);
+
+        storyEngine.collect('scarf');
+        storyEngine.collect('photo');
+
+        document.querySelector('#interaction').hidden = true;
+
+        menu.hidden = true;
+        sound.start();
+        player.controls.lock();
+        postMedication.begin();
+        return;
+    }
     if (photoTest && !memoryTest && !endingsTest && !storyEngine.hasEvidence('photo') && !childhood.active) {
         menu.hidden=true;
         start.blur();
@@ -216,11 +291,11 @@ player.controls.addEventListener('lock', () => {
     menu.hidden = true;
     if (!photoTest) opening.resume();
     crosshair.hidden = false;
-    objective.hidden = false;
+    objective.hidden = postMedication.active;
 });
 
 player.controls.addEventListener('unlock', () => {
-    if (childhood.active) { opening.pause(); return; }
+    if (postMedication.active || childhood.active) { opening.pause(); return; }
     if (opening.active) return;
     opening.pause();
     menu.hidden = false;
@@ -241,6 +316,15 @@ renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+    if (postMedication.active) {
+        postMedication.update(dt);
+        details.update(dt, now);
+        windows.update(dt, now);
+        drapes.update(now);
+        renderer.render(scene, camera);
+        return;
+    }
+
     if (childhood.active) {
         if (childhood.paused) return;
         childhood.tick(elapsed);
@@ -252,18 +336,19 @@ renderer.setAnimationLoop((now) => {
         return;
     }
 
-    if (!dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+    if (!celebration.seated && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
     avani.update(dt);
     dialogue.update();
     giftInteraction.update();
-    investigation.update();
-    psychology.update(dt);
-    fracturedMemory.update(dt);
+    if (!medicationTest) investigation.update();
+    if (!medicationTest) psychology.update(dt);
+    if (!medicationTest) fracturedMemory.update(dt);
     finalMemory.update(dt);
     epilogue.update(dt);
     footprints.update();
     cast.update(dt, dialogue.active || giftInteraction.active || journal.active || investigation.active || fracturedMemory.active || finalMemory.active || epilogue.active || !player.controls.isLocked);
     rooms.update(dt);
+    celebration.update(dt);
     exterior.update(dt);
     details.update(dt, now);
     library.update(now);
@@ -274,5 +359,8 @@ renderer.setAnimationLoop((now) => {
         35 + Math.sin(now * 0.008) * 3
         + Math.sin(now * 0.017) * 2;
 
-    renderer.render(scene, perspective.update(dt));
+    renderer.render(
+        scene,
+        celebration.getCamera(dt,perspective.update(dt))
+    );
 });

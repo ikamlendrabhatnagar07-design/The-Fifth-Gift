@@ -10,6 +10,8 @@ export function createAvani(scene, camera) {
     let currentAction;
     let thirdPerson = false;
     let initialized = false;
+    let seated = false;
+    let speaking = false;
 
     const actions = {};
     const previous = new THREE.Vector3();
@@ -70,6 +72,15 @@ export function createAvani(scene, camera) {
     }
 
     function update(dt) {
+        if(seated){
+            body.position.set(-4.08,.02,2.04);
+            body.rotation.y=Math.PI/2;
+            play(speaking?'Sitting Talking':'Sitting Idle');
+            if(mixer)mixer.update(dt);
+            previous.copy(camera.position);
+            return;
+        }
+
         if (!initialized) {
             previous.copy(camera.position);
             initialized = true;
@@ -117,6 +128,12 @@ export function createAvani(scene, camera) {
 
     return {
         body,
+        sit(){
+            seated=true;
+            play('Sitting Idle');
+        },
+        get seated(){return seated;},
+        setSpeaking(value){speaking=value;},
         update,
         play,
         get thirdPerson() {

@@ -47,6 +47,166 @@ export function createCharacters(scene, camera, colliders = []) {
         return true;
     }
 
+
+    // Autonomous movement for Dev and Isha.
+    let ishaScripted=false;
+    let celebrationSeating=false;
+    const routines = {
+        dev: {
+            timer: 7,
+            target: null,
+            home: new THREE.Vector3(2.3,.02,-3.3),
+            walk: 'Walk',
+            idle: 'Standing 02'
+        },
+        isha: {
+            timer: 11,
+            target: null,
+            home: new THREE.Vector3(-1.5,.02,-3.3),
+            walk: 'Walk Formal',
+            idle: 'Anrico Standing 11'
+        }
+    };
+
+
+    const npcSeats = {
+        dev: {
+            seat: new THREE.Vector3(-2.82,.02,1.26),
+            approach: new THREE.Vector3(-1.85,.02,.65),
+            yaw: -Math.PI/2,
+            animation: 'Sitting Idle'
+        },
+        isha: {
+            seat: new THREE.Vector3(-2.82,.02,2.04),
+            approach: new THREE.Vector3(-1.85,.02,2.75),
+            yaw: -Math.PI/2,
+            animation: 'Sitting Idle 02'
+        }
+    };
+
+    function updateRoutine(name, dt, paused, play) {
+        if(name==='isha' && ishaScripted)return;
+        if(celebrationSeating)return;
+        const npc = characters[name];
+        const r = routines[name];
+
+        if (!npc) return;
+
+        const near =
+            Math.hypot(
+                camera.position.x-npc.position.x,
+                camera.position.z-npc.position.z
+            ) < 2.5 &&
+            Math.abs(camera.position.y-npc.position.y)<2.5;
+
+
+        const chair = npcSeats[name];
+
+        if (r.seated) {
+            npc.rotation.y = chair.yaw;
+            play(chair.animation);
+
+            if (!paused && !near) {
+                r.timer -= dt;
+
+                if (r.timer <= 0 &&
+                    kabirCanStand(chair.approach)) {
+                    r.seated = false;
+                    npc.position.copy(chair.approach);
+                    r.timer = 10;
+                    r.target = null;
+                    play(r.idle);
+                }
+            }
+            return;
+        }
+
+        if (paused || near) {
+            if (r.walking) {
+                play(r.idle);
+                r.walking = false;
+            }
+            return;
+        }
+
+        if (!r.target) {
+            r.timer -= dt;
+            if (r.timer > 0) return;
+
+
+            if (kabirPathClear(npc.position, chair.approach)) {
+                r.target = chair.approach.clone();
+                r.goingToSeat = true;
+            }
+
+            for (let i=0; i<30 && !r.target; i++) {
+                const angle = Math.random()*Math.PI*2;
+                const radius = .7+Math.random()*1.5;
+
+                const target = r.home.clone();
+                target.x += Math.cos(angle)*radius;
+                target.z += Math.sin(angle)*radius;
+
+                if (kabirPathClear(npc.position,target)) {
+                    r.target = target;
+                    break;
+                }
+            }
+
+            r.timer = 5;
+        }
+
+        if (!r.target) return;
+
+        const direction = r.target.clone().sub(npc.position);
+        direction.y = 0;
+        const distance = direction.length();
+
+        if (distance < .07) {
+            r.target = null;
+            r.walking = false;
+
+            if (r.goingToSeat) {
+                r.goingToSeat = false;
+                r.seated = true;
+                npc.position.copy(chair.seat);
+                npc.rotation.y = chair.yaw;
+                r.timer = 15 + Math.random()*10;
+                play(chair.animation);
+                return;
+            }
+
+            r.timer = 5+Math.random()*8;
+            play(r.idle);
+            return;
+        }
+
+        direction.normalize();
+
+        const next = npc.position.clone().addScaledVector(
+            direction, Math.min(.75*dt,distance)
+        );
+
+        if (!kabirCanStand(next)) {
+            r.target = null;
+            r.walking = false;
+            play(r.idle);
+            return;
+        }
+
+        const angle = Math.atan2(direction.x,direction.z);
+        const diff = Math.atan2(
+            Math.sin(angle-npc.rotation.y),
+            Math.cos(angle-npc.rotation.y)
+        );
+
+        npc.rotation.y += diff*(1-Math.exp(-6*dt));
+        npc.position.copy(next);
+
+        play(r.walk);
+        r.walking = true;
+    }
+
     let currentAction = null;
 
     loader.load(devFile, (gltf) => {
@@ -72,6 +232,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
         model.traverse(obj => {
             if (obj.isMesh) {
+                obj.frustumCulled = false;
                 obj.castShadow = true;
                 obj.receiveShadow = true;
             }
@@ -138,6 +299,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
         model.traverse(obj => {
             if (obj.isMesh) {
+                obj.frustumCulled = false;
                 obj.castShadow = true;
                 obj.receiveShadow = true;
             }
@@ -205,6 +367,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
         model.traverse(obj => {
             if (obj.isMesh) {
+                obj.frustumCulled = false;
                 obj.castShadow = true;
                 obj.receiveShadow = true;
             }
@@ -277,6 +440,49 @@ export function createCharacters(scene, camera, colliders = []) {
 
             currentAction = next;
         },
+        seatKabir(){
+            celebrationSeating=true;
+            kabirSeated=true;
+            const npc=characters.kabir;
+            npc.position.set(-4.08,.02,1.26);
+            npc.rotation.y=Math.PI/2;
+            this.playKabir('Sitting Idle 02');
+        },
+
+        seatDev(){
+            const npc=characters.dev;
+            npc.position.set(-2.82,.02,1.26);
+            npc.rotation.y=-Math.PI/2;
+            routines.dev.seated=true;
+            this.playDev('Sitting Idle');
+        },
+
+        seatIsha(){
+            const npc=characters.isha;
+            npc.position.set(-2.82,.02,2.04);
+            npc.rotation.y=-Math.PI/2;
+            routines.isha.seated=true;
+            ishaScripted=true;
+            this.playIsha('Sitting Idle 02');
+        },
+
+        controlIsha(value){
+            ishaScripted=value;
+            routines.isha.seated=false;
+            routines.isha.target=null;
+            routines.isha.goingToSeat=false;
+            routines.isha.walking=false;
+            this.playIsha('Anrico Standing 11');
+        },
+
+        ishaCanStand(position){
+            return kabirCanStand(position);
+        },
+
+        ishaPathClear(from,to){
+            return kabirPathClear(from,to);
+        },
+
         playIsha(name) {
             const next = ishaActions[name];
 
@@ -293,9 +499,19 @@ export function createCharacters(scene, camera, colliders = []) {
 
         update(dt, movementPaused = false) {
             mixers.forEach(mixer => mixer.update(dt));
+            updateRoutine(
+                'dev', dt, movementPaused,
+                name => this.playDev(name)
+            );
+
+            updateRoutine(
+                'isha', dt, movementPaused,
+                name => this.playIsha(name)
+            );
+
             const kabir = characters.kabir;
                         // KABIR_AUTOMATIC_BEHAVIOR
-            if (kabir && camera) {
+            if (kabir && camera && !celebrationSeating) {
 
                 const seat = new THREE.Vector3(
                     -4.08, 0.02, 1.26
@@ -472,7 +688,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
             const isha = characters.isha;
 
-            if (isha && camera) {
+            if (isha && camera && !ishaScripted && !routines.isha.seated) {
                 const dx = camera.position.x - isha.position.x;
                 const dz = camera.position.z - isha.position.z;
                 const distance = Math.hypot(dx, dz);
@@ -495,7 +711,7 @@ export function createCharacters(scene, camera, colliders = []) {
 
             const dev = characters.dev;
 
-            if (dev && camera) {
+            if (dev && camera && !celebrationSeating && !routines.dev.seated) {
                 const dx = camera.position.x - dev.position.x;
                 const dz = camera.position.z - dev.position.z;
                 const distance = Math.hypot(dx, dz);

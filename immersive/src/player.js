@@ -344,7 +344,18 @@ export function createPlayer(camera, colliders) {
             Math.min(velocity.length() / 4, 1) * 0.002;
     }
 
-    return { controls, update, resetMovement() {
+    return {
+        placeUpstairs(x, z) {
+            level = 3.85;
+            jumpHeight = 0;
+            jumpVelocity = 0;
+            jumpHeld = false;
+            jumpRequested = false;
+            camera.position.set(x, 5.55, z);
+            keys.clear();
+            velocity.set(0,0,0);
+        },
+        controls, update, resetMovement() {
         keys.clear();
         velocity.set(0,0,0);
         jumpHeight = 0;
