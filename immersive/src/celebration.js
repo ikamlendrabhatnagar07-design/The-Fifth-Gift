@@ -14,6 +14,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
     const tableStop=point(-3.45,2.85);
 
     let seated=false;
+    let beforeDinner=null;
 
     const prompt=document.createElement('div');
     prompt.style.cssText=
@@ -46,6 +47,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         e.preventDefault();
         e.stopImmediatePropagation();
 
+        beforeDinner=camera.position.clone();
         seated=true;
         prompt.hidden=true;
         player.resetMovement();
@@ -770,9 +772,31 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
     }
 
     return {
+        leaveDinner(){
+            seated=false;stage='inactive';avani.leaveDinner();
+            if(beforeDinner)camera.position.copy(beforeDinner);
+            camera.lookAt(-3.45,1,1.65);player.controls.enabled=true;
+            player.resetMovement();
+        },
+        get atCakeCut(){return stage==='fadeOut';},
+        hideForCake(){
+            fade.style.opacity='0';
+            subtitle.hidden=true;
+            prompt.hidden=true;
+        },
+
         begin,
         getCamera,
         update,
+        beginToast(){
+            beforeDinner=new THREE.Vector3(-1.5,1.7,3.1);
+            seated=true;ishaSeated=true;everyoneSeated=true;devSeated=true;devWalking=false;
+            cast.seatKabir();cast.seatIsha();cast.seatDev();
+            camera.position.set(-4.08,1.28,2.04);camera.lookAt(-3.45,1.04,1.65);
+            player.resetMovement();avani.sit();
+            scene.getObjectByName('Vintage refrigerator').userData.celebration.serveCake();
+            lastLine='';setStage('gathering','Celebrate Christmas');
+        },
         get seated(){return seated;},
         get stage(){return stage;},
         get active(){return stage!=='inactive';}

@@ -69,7 +69,7 @@
             intensity+=(target-intensity)*
                 (1-Math.exp(-dt*speed));
 
-            overlay.style.opacity=intensity*.78;
+            overlay.style.opacity=intensity*.90;
 
             const blur=intensity*1.7;
 
@@ -80,7 +80,7 @@
             canvas.style.filter=intensity>.005
                 ?`blur(${blur}px)
                   saturate(${1-intensity*.32})
-                  brightness(${1-intensity*.12+pulse})`
+                  brightness(${1-intensity*.25+pulse})`
                 :'';
 
             if(phase==='recovery' && intensity<.025){

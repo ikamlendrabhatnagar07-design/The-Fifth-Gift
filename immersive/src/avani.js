@@ -152,6 +152,7 @@ export function createAvani(scene, camera) {
 
     return {
         body,
+        leaveDinner(){seated=false;speaking=false;play('Standing 04');},
         sit(){
             seated=true;
             play('Sitting Idle');

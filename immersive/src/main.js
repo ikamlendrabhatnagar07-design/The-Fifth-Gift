@@ -1,3 +1,4 @@
+import {createCakeMemory} from './cake-memory.js';
 if (import.meta.env.DEV) {
     window.addEventListener('error', e => {
         if (!e.message || document.getElementById('fg-runtime-error')) return;
@@ -157,7 +158,7 @@ const childhood = createWalkHome({
 });
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine, childhood);
-const journal = createJournal(player, storyEngine, () => !childhood.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
+const journal = createJournal(player, storyEngine, () => !cakeMemory.active && !celebration.seated && !childhood.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
 const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene, childhood);
 const psychology = createPsychology(scene, renderer, player, storyEngine);
 const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
@@ -214,11 +215,78 @@ if (photoTest && !memoryTest && !endingsTest) {
 }
 
 const bedsideCheck = import.meta.env.DEV && new URLSearchParams(location.search).get('bedside') === '1';
+const dinnerTest=import.meta.env.DEV && new URLSearchParams(location.search).get('dinner')==='1';
+const cakePreview=import.meta.env.DEV && !dinnerTest && new URLSearchParams(location.search).get('cakeTest')==='1';
+const cafeResponses=[];
+let loadingDinner=false;
+const cakeMemory=createCakeMemory({scene,camera,player,renderer,opening,sound,cast,preview:cakePreview});
+window.addEventListener('cafe-return',event=>{
+    cafeResponses.splice(0,cafeResponses.length,...event.detail.answers);
+    if(event.detail.preview){
+        menu.querySelector('.controls').textContent='Café memory complete · Click to replay';
+        player.controls.unlock();menu.hidden=false;
+        return;
+    }
+    storyEngine.collect('cafe-memory');
+    celebration.leaveDinner();
+    objective.textContent='Go upstairs and write in your journal';
+    objective.hidden=false;crosshair.hidden=false;
+});
+if(dinnerTest||cakePreview){
+    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÉ';
+    menu.querySelector('.controls').textContent='E to continue  ·  1 / 2 / 3 to choose';
+}
 if (bedsideCheck) {
     start.textContent = 'TEST MEDICATION';
     menu.querySelector('.controls').textContent = 'Press F once beside the bottles';
 }
+const jittersTest=import.meta.env.DEV && new URLSearchParams(location.search).get('jitters')==='1';
+if(jittersTest)start.textContent='TEST STAIRS';
 start.addEventListener('click', () => {
+    if(jittersTest){
+        if(storyEngine.stage==='arrival'){
+            for(const id of ['arrival','gift','scarf','memory'])storyEngine.advance(id);
+            storyEngine.collect('scarf');
+            storyEngine.collect('photo');
+            distressConversationPlayed=true;
+            player.resetMovement();
+            camera.position.set(4.85,1.7,5.65);
+            camera.lookAt(4.85,3.35,2.0);
+            medicationDistress.start();
+        }
+        sound.start();
+        player.controls.lock();
+        return;
+    }
+    if(cakeMemory.active || loadingDinner || celebration.seated || (christmasStarted&&!postMedication.active)){
+        sound.start();player.controls.lock();return;
+    }
+    if(dinnerTest || cakePreview){
+        sound.start();player.controls.lock();loadingDinner=true;
+        cakeMemory.preload();
+        const since=performance.now();
+        function startAtDinner(){
+            const tray=scene.getObjectByName('Vintage refrigerator')?.userData.celebration;
+            if(!cast.characters.isha || !cast.characters.dev || !cast.characters.kabir || !tray?.ready){
+                if(performance.now()-since<18000){requestAnimationFrame(startAtDinner);return}
+                loadingDinner=false;player.controls.unlock();menu.hidden=false;
+                menu.querySelector('.controls').textContent='Dinner assets did not load. Check the character and cake files.';
+                return;
+            }
+            loadingDinner=false;
+            if(!player.controls.isLocked){menu.hidden=false;return}
+            if(dinnerTest){
+                for(const id of ['arrival','gift','scarf','memory'])storyEngine.advance(id);
+                storyEngine.collect('scarf');storyEngine.collect('photo');
+                christmasStarted=true;celebration.beginToast();
+            }else{
+                cast.seatKabir();cast.seatDev();cast.seatIsha();tray.serveCake();
+                cakeMemory.begin();
+            }
+        }
+        requestAnimationFrame(startAtDinner);
+        return;
+    }
     if (bedsideCheck) {
         if (storyEngine.stage === 'arrival') {
             for (const id of ['arrival','gift','scarf','memory']) storyEngine.advance(id);
@@ -322,6 +390,11 @@ start.addEventListener('click', () => {
 });
 
 player.controls.addEventListener('lock', () => {
+    if(cakeMemory.active||loadingDinner||celebration.seated){
+        menu.hidden=true;objective.hidden=crosshair.hidden=true;return;
+    }
+
+
     menu.hidden = true;
     if (!photoTest) opening.resume();
     crosshair.hidden = false;
@@ -335,7 +408,7 @@ player.controls.addEventListener('unlock', () => {
     menu.hidden = false;
     crosshair.hidden = true;
     objective.hidden = true;
-    start.textContent = 'RESUME GAME';
+    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÉ':'RESUME GAME';
 });
 
 window.addEventListener('resize', () => {
@@ -458,12 +531,43 @@ function startBedroom() {
     sound.setDistress?.(0);
 }
 
+// Apply tremor to the render camera only, never to movement or raycasts.
+const tremorCamera=camera.clone(false);
+const calmMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+let tremorClock=0;
+function distressView(view,dt){
+    if(medicationDistress.phase!=='distress'||!player.controls.isLocked||
+       journal.active||postMedication.active||calmMotion.matches)return view;
+    const a=medicationDistress.intensity;
+    if(a<=0)return view;
+    tremorClock+=dt;
+    const t=tremorClock, wave=Math.sin;
+    const pulse=a*(.74+.26*wave(t*3.1));
+    tremorCamera.position.copy(view.position);
+    tremorCamera.quaternion.copy(view.quaternion);
+    tremorCamera.layers.mask=view.layers.mask;
+    tremorCamera.near=view.near;
+    tremorCamera.far=view.far;
+    tremorCamera.fov=view.fov;
+    tremorCamera.aspect=view.aspect;
+    tremorCamera.projectionMatrix.copy(view.projectionMatrix);
+    tremorCamera.projectionMatrixInverse.copy(view.projectionMatrixInverse);
+    tremorCamera.rotateZ(a*.024*wave(2.75*t)+pulse*.004*wave(35*t));
+    tremorCamera.rotateX(a*.009*wave(4.1*t)+pulse*(.006*wave(43*t)+.002*wave(57*t)));
+    tremorCamera.rotateY(a*.014*wave(2.32*t)+pulse*.005*wave(33*t+.7));
+    tremorCamera.updateMatrixWorld(true);
+    return tremorCamera;
+}
 let previous = performance.now();
 
 renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+    if(cakeMemory.active){cakeMemory.render(elapsed);return}
+    if(loadingDinner){cast.update(dt,true);renderer.render(scene,camera);return}
+
+
     if (medicationDistress.active || postMedication.active) {
         introMix=Math.max(0,introMix-dt*3);
         opening.setMemoryMix(introMix);
@@ -554,7 +658,11 @@ renderer.setAnimationLoop((now) => {
     footprints.update();
     cast.update(dt, dialogue.active || giftInteraction.active || journal.active || investigation.active || fracturedMemory.active || finalMemory.active || epilogue.active || !player.controls.isLocked);
     rooms.update(dt);
-    celebration.update(dt);
+    if(!storyEngine.hasEvidence('cafe-memory'))celebration.update(dt);
+    if(celebration.seated)cakeMemory.preload();
+    if(celebration.atCakeCut){
+        celebration.hideForCake();cakeMemory.begin();cakeMemory.render(0);return;
+    }
     storagePhysics.update(dt);
     exterior.update(dt);
     details.update(dt, now);
@@ -568,6 +676,6 @@ renderer.setAnimationLoop((now) => {
 
     renderer.render(
         scene,
-        celebration.getCamera(dt,perspective.update(dt))
+        distressView(celebration.getCamera(dt,perspective.update(dt)),dt)
     );
 });

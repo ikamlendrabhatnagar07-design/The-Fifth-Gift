@@ -36,7 +36,7 @@ export function createSound(camera,scene) {
     fire.setRefDistance(2);
     wind.setRefDistance(1.5);
 
-    let started=false, memoryMix=1;
+    let started=false, memoryMix=1, cabinLevel=1;
     let distressed=false, amountNow=0, paused=false;
     const cue=createUneaseScore(listener);
     const scoreGain=listener.context.createGain();
@@ -54,7 +54,7 @@ export function createSound(camera,scene) {
                 buffer=>{
                     audio.setBuffer(buffer);
                     audio.setLoop(true);
-                    audio.setVolume(audio === music ? volume * memoryMix : volume);
+                    audio.setVolume(audio === music ? volume * memoryMix : volume * cabinLevel);
                     audio.play();
                 },
                 undefined,
@@ -89,6 +89,10 @@ export function createSound(camera,scene) {
             );
         },
 
+        setCabinLevel(value) {
+            cabinLevel=value;
+            for(const [track,,volume] of tracks) if(track!==music) track.setVolume(volume*value);
+        },
         setMemoryMix(factor) {
         memoryMix = factor;
         if (music.buffer) music.setVolume(.22 * factor);
