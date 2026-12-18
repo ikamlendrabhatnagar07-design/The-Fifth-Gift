@@ -339,7 +339,23 @@ export function createJournal(player, story, canOpen = () => true) {
         panel.hidden = !active;
         panel.style.display = active ? 'flex' : 'none';
 
-        if(active) { render(); setupDiaryMotion(); } else { finishWriting(); }
+        if(active) { render(); setupDiaryMotion(); } else {
+    finishWriting();
+
+    if (story.hasEvidence('cafe-memory') &&
+        written.size >= 4) {
+
+        story.collect('journal-written');
+
+        const objective = document.querySelector('#objective');
+
+        if (objective &&
+            objective.textContent.includes('Go upstairs and write')) {
+            objective.textContent = '';
+            objective.hidden = true;
+        }
+    }
+}
     });
 
     player.controls.addEventListener('unlock', () => {
