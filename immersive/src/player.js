@@ -17,6 +17,10 @@ export function createPlayer(camera, colliders) {
 
     window.addEventListener('keydown', e => {
         keys.add(e.code);
+        if (e.code === 'Space' && controls.isLocked) {
+            e.preventDefault();
+            if (!e.repeat) jumpRequested = true;
+        }
     });
 
     window.addEventListener('keyup', e => {
@@ -34,6 +38,10 @@ export function createPlayer(camera, colliders) {
     });
 
     let level = 0;
+    let jumpHeight = 0;
+    let jumpVelocity = 0;
+    let jumpHeld = false;
+    let jumpRequested = false;
 
     function floorHeight(x,z) {
         if(x >= 4.05 && x <= 5.75 &&
@@ -284,12 +292,30 @@ export function createPlayer(camera, colliders) {
         );
 
 
+        const space = keys.has('Space');
+
+        if (jumpRequested && space && !jumpHeld &&
+            jumpHeight <= 0.001) {
+            jumpVelocity = 3.4;
+        }
+
+        jumpRequested = false;
+        jumpHeld = space;
+
+        jumpVelocity -= 9.81 * dt;
+        jumpHeight += jumpVelocity * dt;
+
+        if (jumpHeight <= 0) {
+            jumpHeight = 0;
+            jumpVelocity = 0;
+        }
+
         const dx=camera.position.x-x0;
         const dz=camera.position.z-z0;
 
         const moved=Math.hypot(dx,dz);
 
-        if(moved<.0001 || !direction.lengthSq()) {
+        if(jumpHeight>0 || moved<.0001 || !direction.lengthSq()) {
             stride=.25;
         } else {
             stride+=moved;
@@ -310,7 +336,7 @@ export function createPlayer(camera, colliders) {
         }
 
         camera.position.y += (
-            level + 1.7 - camera.position.y
+            level + 1.7 + jumpHeight - camera.position.y
         ) * Math.min(dt * 9,1);
 
         camera.position.y +=
@@ -318,5 +344,12 @@ export function createPlayer(camera, colliders) {
             Math.min(velocity.length() / 4, 1) * 0.002;
     }
 
-    return { controls, update };
+    return { controls, update, resetMovement() {
+        keys.clear();
+        velocity.set(0,0,0);
+        jumpHeight = 0;
+        jumpVelocity = 0;
+        jumpHeld = false;
+        jumpRequested = false;
+    } };
 }

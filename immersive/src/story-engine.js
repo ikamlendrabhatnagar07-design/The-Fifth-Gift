@@ -2,7 +2,7 @@
     const objective = document.querySelector('#objective');
 
     const stages = [
-        { id: 'arrival', text: 'Find and speak to Dev' },
+        { id: 'arrival', text: 'Talk to your friends (0/3)' },
         { id: 'gift', text: 'Find the fifth gift near the Christmas tree' },
         { id: 'scarf', text: 'Inspect the burgundy scarf' },
         { id: 'memory', text: 'Remember Tara' },

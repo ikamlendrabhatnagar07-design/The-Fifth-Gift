@@ -1,0 +1,15 @@
+html,body.walk-preview{margin:0;height:100%;overflow:hidden;background:#100e10;color:#fff3df}
+.walk-preview [hidden]{display:none!important}
+.preview-art,.walk-cover,.walk-cover .veil,#snow-world{position:fixed;inset:0;background-size:cover;background-position:center}
+.walk-cover .veil{background:linear-gradient(0deg,#0e0808d9,#160e0c0d 80%),linear-gradient(95deg,#0f09097d,transparent 75%)}
+.walk-intro{position:absolute;left:7.65%;bottom:13.5%}
+.walk-key{font:600 clamp(10px,1.05vw,13px) system-ui,sans-serif;letter-spacing:.32em;color:#f6d4a4;text-transform:uppercase;display:flex;gap:17px;align-items:center}
+.walk-key:before{content:"";width:45px;border-top:1px solid #f2c080}
+.walk-cover h1{font:400 clamp(52px,8vw,126px)/1.06 'Iowan Old Style','Palatino Linotype',Georgia,serif;letter-spacing:-.06em;margin:.22em 0 .47em;text-wrap:balance}
+.walk-cover h1 em{font-weight:400;color:#ffdfad}
+.walk-cover #take{font:500 clamp(11px,1.2vw,14px) system-ui,sans-serif;text-transform:none;letter-spacing:.05em;padding:15px 21px;background:#581a28cf;border-color:#fed29b97;box-shadow:0 3px 18px #1209093b;color:#fff3df;transition:background .25s,transform .25s}
+.walk-cover #take:hover{background:#8c283d;transform:translateY(-2px)}
+.walk-cover #take b{font-size:20px;margin-left:7px;font-weight:400}
+.walk-cover #take span{display:grid;place-items:center;width:22px;height:22px;font-size:11px;border-radius:3px;border:1px solid #fff0d781}
+@media(max-width:600px){.walk-cover h1{max-width:85vw;font-size:16vw}.walk-intro{bottom:12%}.walk-key{letter-spacing:.2em}.walk-cover #take{font-size:13px}}
+@media(pointer:coarse){.walk-cover #take span{display:none}}

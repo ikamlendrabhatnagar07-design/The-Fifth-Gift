@@ -1,14 +1,14 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 
 import devVoice from '../../web/assets/dev-voice.m4a';
-import ishaVoice from '../../web/assets/isha-warm.m4a';
+
 import kabirVoice from '../../web/assets/kabir-voice.m4a';
 import answerVoice from '../../web/assets/answer-voice.m4a';
 
 import ishaImage from '../../web/assets/isha.webp';
 import kabirImage from '../../web/assets/kabir.webp';
 
-export function createInvestigation(camera, player, cast, story, journal, scene) {
+export function createInvestigation(camera, player, cast, story, journal, scene, childhood) {
     const prompt = document.querySelector('#interaction');
     const objective = document.querySelector('#objective');
     const scenes = window.GIFT_STORY.scenes;
@@ -18,17 +18,18 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
     let speaker = null;
     let voice = null;
     let phase = 0;
+    let scarfConversation = false;
+    let conversationTimer = null;
 
     const characters = [
         {
             id:'dev', name:'Dev',
-            audio:devVoice, clue:'time'
+            audio:devVoice
         },
         {
             id:'isha', name:'Isha',
-            audio:ishaVoice, clue:'photo',
             image:ishaImage,
-            position:new THREE.Vector3(-1.8,0,-1.8)
+            position:new THREE.Vector3(-1.5,0,-3.3)
         },
         {
             id:'kabir', name:'Kabir',
@@ -37,40 +38,6 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
             position:new THREE.Vector3(-3.8,0,.45)
         }
     ];
-
-    const markers = [];
-
-    for(const npc of characters.filter(n=>n.position && n.id !== 'kabir')) {
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 128;
-
-        const ctx = canvas.getContext('2d');
-
-        ctx.fillStyle = '#211b15';
-        ctx.fillRect(0,0,512,128);
-        ctx.strokeStyle = '#bda078';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(3,3,506,122);
-
-        ctx.fillStyle = '#eee1cc';
-        ctx.font = '42px Georgia';
-        ctx.textAlign = 'center';
-        ctx.fillText(npc.name,256,78);
-
-        const texture = new THREE.CanvasTexture(canvas);
-        const marker = new THREE.Sprite(
-            new THREE.SpriteMaterial({map:texture})
-        );
-
-        marker.position.copy(npc.position);
-        marker.position.y = 1.65;
-        marker.scale.set(1.2,.3,1);
-        marker.visible = false;
-
-        scene.add(marker);
-        markers.push(marker);
-    }
 
     const panel = document.createElement('section');
     panel.hidden = true;
@@ -117,7 +84,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
             cast.playKabir('Idle Talking');
         }
 
-        playAudio(audio);
+        if(audio) playAudio(audio);
 
         if(speaker?.id === 'kabir' && voice) {
             voice.addEventListener('ended', () => {
@@ -130,7 +97,96 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
         }
     }
 
+
+    function scarfScene() {
+        active=true;
+        scarfConversation=true;
+        speaker=characters.find(n=>n.id==='kabir');
+        panel.hidden=false;
+        prompt.hidden=true;
+        player.resetMovement?.();
+
+        const seated=cast.characters.isha?.position.y>.2;
+
+        const lines=[
+            ['Avani',"Kabir, look! Remember this scarf?",2300],
+            ['Kabir',"Where did you find that, Isha?",2700],
+            ['Isha',"In that old box with Avani's childhood things.",3500],
+            ['Kabir',"Right... I see.",1700],
+            ['thought',"Hmm... he's acting a little strange. What's the matter with him?",3500],
+            ['Isha',"Wait, I found something else in there too. Here, look.",3500]
+        ];
+
+        let index=0;
+
+        function next() {
+            if(!active || !scarfConversation) return;
+
+            cast.playKabir('Anrico Standing 11');
+            cast.playIsha(
+                seated?'Sitting Idle 02':'Anrico Standing 11'
+            );
+
+            if(index>=lines.length) {
+                scarfConversation=false;
+                finish(false);
+                childhood.begin(true);
+                return;
+            }
+
+            const [name,text,duration]=lines[index++];
+
+            if(name==='Kabir')
+                cast.playKabir('Idle Talking');
+
+            if(name==='Isha')
+                cast.playIsha(
+                    seated?'Sitting Talking':'Idle Talking'
+                );
+
+            if(name==='thought') {
+                panel.style.background='transparent';
+                panel.style.borderColor='transparent';
+                panel.innerHTML=`
+                    <p style="font:italic 22px Georgia;
+                    text-shadow:0 2px 8px black">
+                    ${text}</p>`;
+            } else {
+                panel.style.background='rgba(12,10,9,.96)';
+                panel.style.borderColor='#8e7657';
+
+                panel.innerHTML=`
+                    <p style="letter-spacing:5px;color:#d5b58b">
+                    ${name.toUpperCase()}</p>
+                    <p style="font-size:21px;line-height:1.6">
+                    ${text}</p>`;
+            }
+
+            conversationTimer=setTimeout(next,duration);
+        }
+
+        next();
+    }
+
     function begin(npc) {
+        if(npc.id === 'dev') return;
+        if(!story.hasEvidence('photo') &&
+           story.hasEvidence('scarf')) {
+            if(npc.id==='kabir') {
+                scarfScene();
+                return;
+            }
+            if(npc.id==='isha') {
+                objective.textContent='Show the scarf to Kabir';
+                return;
+            }
+        }
+        if(npc.id === 'isha' && !story.hasEvidence('photo')) {
+            prompt.hidden = panel.hidden = true;
+            nearby = null;
+            childhood.begin();
+            return;
+        }
         active = true;
         speaker = npc;
         phase = 0;
@@ -142,7 +198,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
         }
 
         show(
-            scenes[npc.id].text,
+            npc.id === 'isha' ? 'It was in the same box as the scarf.' : scenes[npc.id].text,
             npc.audio,
             npc.id === 'kabir' && story.hasEvidence('photo')
                 ? 'E - Show the photograph'
@@ -151,15 +207,35 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
     }
 
     function updateObjective() {
-        const count = ['scarf','photo','time','asked']
+        const count = ['scarf','photo','asked']
             .filter(id=>story.hasEvidence(id)).length;
 
-        objective.textContent = count === 4
+        if(!story.hasEvidence('photo')) {
+            objective.textContent = 'Show the scarf to Kabir';
+            return;
+        }
+        if(!story.hasEvidence('asked')) {
+            objective.textContent = 'Show the photograph to Kabir  ·  Tab to open the journal';
+            return;
+        }
+        objective.textContent = count === 3
             ? 'Investigation complete | TAB: Review evidence'
-            : `Investigate Tara's disappearance (${count}/4) | TAB: Journal`;
+            : `Investigate Tara's disappearance (${count}/3) | TAB: Journal`;
     }
 
     function finish(collect = true) {
+        clearTimeout(conversationTimer);
+
+        if(scarfConversation) {
+            cast.playIsha(
+                cast.characters.isha?.position.y>.2
+                ?'Sitting Idle 02':'Anrico Standing 11'
+            );
+        }
+
+        scarfConversation=false;
+        panel.style.background='rgba(12,10,9,.96)';
+        panel.style.borderColor='#8e7657';
         if(voice) voice.pause();
 
         if(speaker?.id === 'dev') {
@@ -171,7 +247,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
         }
 
         if(collect && speaker) {
-            if(speaker.id !== 'kabir' || phase === 1) {
+            if(speaker.clue && (speaker.id !== 'kabir' || phase === 1)) {
                 story.collect(speaker.clue);
             }
 
@@ -185,10 +261,11 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
 
     window.addEventListener('keydown', e => {
         if(e.code !== 'KeyE' || e.repeat) return;
-        if(!player.controls.isLocked || journal.active) return;
+        if(!player.controls.isLocked || journal.active || childhood.active) return;
         if(story.stage !== 'investigation') return;
 
         if(active) {
+            if(scarfConversation) return;
             if(speaker.id === 'kabir' &&
                phase === 0 &&
                story.hasEvidence('photo')) {
@@ -215,15 +292,16 @@ export function createInvestigation(camera, player, cast, story, journal, scene)
     });
 
     return {
+        refreshObjective: updateObjective,
         get active() { return active; },
 
         update() {
             const investigating =
                 story.stage === 'investigation';
 
-            markers.forEach(m=>m.visible=investigating);
 
-            if(!investigating) {
+
+            if(!investigating || childhood.active) {
                 nearby = null;
                 return;
             }
