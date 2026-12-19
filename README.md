@@ -116,3 +116,18 @@ Narrative design, cinematic direction, character design, environment development
 ---
 
 The Fifth Gift is an exploration of memory, guilt, betrayal and the consequences of buried truths.
+
+## AI-Assisted Development Disclosure
+
+OpenAI ChatGPT was used during development for:
+
+- Code generation and debugging assistance.
+- Gameplay implementation and technical problem-solving.
+- AWS infrastructure configuration guidance.
+- Project documentation and architecture planning.
+
+The development team directed, integrated, tested and refined
+the resulting implementation.
+
+The current runtime hint engine is rule-based and does not
+depend on a generative AI model.
