@@ -1,4 +1,4 @@
-import { createJournalPages } from './journal-pages.js';
+﻿import { createJournalPages } from './journal-pages.js';
 import { diaryEntry, animateWriting } from './diary-writing.js';
 export function createJournal(player, story, canOpen = () => true) {
     let active = false;
@@ -186,7 +186,7 @@ export function createJournal(player, story, canOpen = () => true) {
 
                         return `
                             <div class="avani-note">
-                                <span style="color:#62704a">✓</span>
+                                <span style="color:#62704a">âœ“</span>
                                 <span style="
                                     text-decoration:underline;
                                     text-underline-offset:4px;
@@ -230,7 +230,7 @@ export function createJournal(player, story, canOpen = () => true) {
                 font:11px Georgia,serif;
                 letter-spacing:3px;
                 color:#c7b99d;
-            ">TAB · CLOSE JOURNAL</div>
+            ">TAB Â· CLOSE JOURNAL</div>
         `;
     }
 
@@ -238,6 +238,9 @@ export function createJournal(player, story, canOpen = () => true) {
     let diaryPages = null;
     let stopWriting = [];
     const written = new Set();
+
+
+
 
     function finishWriting() {
         stopWriting.forEach(stop => stop());
@@ -342,18 +345,31 @@ export function createJournal(player, story, canOpen = () => true) {
         if(active) { render(); setupDiaryMotion(); } else {
     finishWriting();
 
+
     if (story.hasEvidence('cafe-memory') &&
-        written.size >= 4) {
+        !story.hasEvidence('journal-written')) {
+
 
         story.collect('journal-written');
+window.dispatchEvent(new Event('journal-completed'));
+
+        const bathroomObjective =
+            document.querySelector('#objective');
+
+        if (bathroomObjective) {
+            bathroomObjective.textContent = '';
+            bathroomObjective.hidden = false;
+            bathroomObjective.style.display = '';
+        }
+
 
         const objective = document.querySelector('#objective');
 
-        if (objective &&
-            objective.textContent.includes('Go upstairs and write')) {
-            objective.textContent = '';
-            objective.hidden = true;
-        }
+        if (objective) {
+        objective.textContent = '';
+        objective.hidden = false;
+        objective.style.display = '';
+    }
     }
 }
     });
@@ -368,3 +384,42 @@ export function createJournal(player, story, canOpen = () => true) {
     };
 }
 
+
+
+
+
+
+
+const diaryPolish = document.createElement('style');
+
+diaryPolish.textContent = `
+#fg-journal .avani-left,
+#fg-journal .avani-right {
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    padding: 24px 32px 38px !important;
+    backface-visibility: hidden;
+}
+
+#fg-journal .diary-handwriting {
+    font-size: clamp(12px, 1.15vw, 16px) !important;
+    line-height: 1.65 !important;
+    margin: 14px 0 !important;
+    overflow-wrap: break-word;
+    white-space: pre-wrap;
+    animation: none !important;
+}
+
+#fg-journal .avani-date {
+    font-size: 13px !important;
+    margin-bottom: 12px !important;
+}
+`;
+
+document.head.appendChild(diaryPolish);
+
+// FIXED_JOURNAL_DIMENSIONS
+const fixedJournalStyle = document.createElement("style");
+fixedJournalStyle.textContent = "\n#fg-journal .avani-book {\n    width: min(940px, 94vw) !important;\n    height: min(620px, 84dvh) !important;\n    max-height: 84dvh !important;\n    flex-shrink: 0 !important;\n    align-items: stretch !important;\n}\n\n#fg-journal .avani-page {\n    flex: 1 1 0 !important;\n    height: 100% !important;\n    min-height: 0 !important;\n    max-height: 100% !important;\n    overflow: hidden !important;\n}\n\n#fg-journal .avani-page:has(.diary-handwriting) {\n    display: flex !important;\n    flex-direction: column !important;\n}\n\n#fg-journal .diary-handwriting {\n    flex: 1 1 0 !important;\n    min-height: 0 !important;\n    overflow-y: auto !important;\n    overflow-x: hidden !important;\n    scrollbar-width: thin;\n}\n\n#fg-journal .avani-date,\n#fg-journal .avani-page:has(.diary-handwriting) > :last-child {\n    flex-shrink: 0 !important;\n}\n";
+document.head.appendChild(fixedJournalStyle);

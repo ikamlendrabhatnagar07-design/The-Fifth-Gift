@@ -1,3 +1,5 @@
+import { renderBurnedPage } from './burned-page-renderer.js';
+import { loadLeatherJournal } from './leather-journal.js';
 import * as THREE from 'three';
 
 export function createBurnedDiary(attic,camera,player,sound,story){
@@ -113,7 +115,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
 
     const pages=[];
 
-    for(let i=0;i<5;i++){
+    for(let i=0;i<8;i++){
 
         const page=box(
             attic.root,.12,.002,.18,
@@ -140,7 +142,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
                 Math.abs(Math.sin(a))
             );
 
-            
+
             const index=pageIndex>=0?pageIndex:0;
             const center=index*1.37+.7;
             const notch=Math.pow(
@@ -193,7 +195,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
             );
         }
 
-        
+
         if(!isCover){
 
             const entries = [
@@ -249,7 +251,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
             });
         }
 
-        
+
         const index=pageIndex>=0?pageIndex:0;
 
         // Scorch the actual irregular paper edges.
@@ -361,12 +363,65 @@ export function createBurnedDiary(attic,camera,player,sound,story){
             false,i
         ));
 
-        holder.visible=false;
+
+    const mesh=holder.children[0];
+
+    const canvas=renderBurnedPage(i);
+    const texture=new THREE.CanvasTexture(canvas);
+
+    texture.colorSpace=THREE.SRGBColorSpace;
+    texture.anisotropy=8;
+
+    const geometry=new THREE.PlaneGeometry(
+        .21,.29,48,64
+    );
+
+    const pos=geometry.attributes.position;
+
+    for(let j=0;j<pos.count;j++){
+        const x=pos.getX(j);
+        const y=pos.getY(j);
+
+        const edge=Math.pow(
+            Math.max(
+                Math.abs(x)/.105,
+                Math.abs(y)/.145
+            ),5
+        );
+
+        pos.setZ(j,
+            edge*.014
+            +Math.sin(x*45+y*30+i)*.003
+        );
+    }
+
+    geometry.computeVertexNormals();
+
+    mesh.geometry.dispose();
+    mesh.geometry=geometry;
+
+    mesh.material=new THREE.MeshStandardMaterial({
+        map:texture,
+        bumpMap:texture,
+        bumpScale:.0018,
+        alphaTest:.45,
+        roughness:.98,
+        metalness:0,
+        side:THREE.DoubleSide
+    });
+
+    mesh.castShadow=true;
+    mesh.receiveShadow=true;
+
+    holder.visible=false;
+
 
         attic.root.add(holder);
 
         pages[i]=holder;
     });
+
+    loadLeatherJournal(diary);
 
     const thought=document.createElement('div');
 
@@ -612,13 +667,13 @@ export function createBurnedDiary(attic,camera,player,sound,story){
             const count=collectedPages.size;
 
             if(targetPage()>=0)
-                return 'E - Collect page ('+count+'/5)';
+                return 'E - Collect page ('+count+'/'+pages.length+')';
 
             if(!journalCollected && aimedAt(diary))
                 return 'E - Collect old journal';
 
             return 'Collect the journal and pages ('+
-                (count+Number(journalCollected))+'/6)';
+                (count+Number(journalCollected))+'/'+(pages.length+1)+')';
         }
 
         return '';

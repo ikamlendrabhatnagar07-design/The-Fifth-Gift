@@ -261,7 +261,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     const cakeLoader=new GLTFLoader();
 
     cakeLoader.load(
-        '/immersive/public/assets/food/strawberry_chocolate_cake/cake.gltf',
+        '/assets/food/strawberry_chocolate_cake/cake.gltf',
         gltf=>{
             const model=gltf.scene;
 
@@ -306,7 +306,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     function loadFood(asset){
         if(!foodCache.has(asset)){
             foodCache.set(asset,cakeLoader.loadAsync(
-                '/immersive/public/assets/food/'+asset+'/model.gltf'
+                '/assets/food/'+asset+'/model.gltf'
             ));
         }
         return foodCache.get(asset);
@@ -492,16 +492,16 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         fridgePrompt.textContent=fridgeOpen?
             '[E] Close refrigerator':'[E] Open refrigerator';
 
-        
+
     }
 
-    
+
 
 
     // Development preview
     if(import.meta.env.DEV &&
        new URLSearchParams(location.search).has('cakeTest')){
-        
+
     }
 
     // Detailed, compact cast-iron range; the existing kitchen layout is unchanged.
@@ -813,7 +813,21 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         ball(door,.038,d.width-.12,1.02,side*.076,brass);
     }
     const doorCollider=solid(door);
+
     let open=false,target=d.closedYaw;
+
+    door.userData.scriptedDoor = {
+        setOpen(value) {
+            open = Boolean(value);
+            target = open ? d.openYaw : d.closedYaw;
+        },
+
+        get isOpen() {
+            return open &&
+                Math.abs(door.rotation.y - d.openYaw) < .08;
+        }
+    };
+
     const ray=new THREE.Raycaster(),center=new THREE.Vector2(0,0);
     function interact(event){
         if(!getControls().isLocked||event.button!==0)return;

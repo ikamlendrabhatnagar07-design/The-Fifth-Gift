@@ -16,7 +16,7 @@ Did she ever find out? Could Dev have done something to her?`,
 Why am I losing my memory?`
 ];
 
-export function animateWriting(element, text, onDone) {
+function animateSinglePage(element, text, onDone) {
     let index = 0;
     let timer;
     let stopped = false;
@@ -42,5 +42,63 @@ export function animateWriting(element, text, onDone) {
         stopped = true;
         clearTimeout(timer);
         element.textContent = text;
+    };
+}
+
+
+let writingQueue = [];
+let currentJob = null;
+let nextPageTimer = null;
+
+function processWritingQueue() {
+    if (currentJob || nextPageTimer || !writingQueue.length) return;
+
+    const job = writingQueue.shift();
+    currentJob = job;
+
+    job.stop = animateSinglePage(
+        job.element,
+        job.text,
+        () => {
+            if (job.finished) return;
+            job.finished = true;
+            currentJob = null;
+            job.onDone?.();
+
+            nextPageTimer = setTimeout(() => {
+                nextPageTimer = null;
+                processWritingQueue();
+            }, 650);
+        }
+    );
+}
+
+export function animateWriting(element, text, onDone) {
+    element.textContent = '';
+
+    const job = {
+        element,
+        text,
+        onDone,
+        finished: false,
+        stop: null
+    };
+
+    writingQueue.push(job);
+    processWritingQueue();
+
+    return () => {
+        if (job.finished) return;
+
+        job.finished = true;
+        writingQueue = writingQueue.filter(j => j !== job);
+
+        if (currentJob === job) {
+            currentJob = null;
+            job.stop?.();
+        }
+
+        element.textContent = text;
+        processWritingQueue();
     };
 }

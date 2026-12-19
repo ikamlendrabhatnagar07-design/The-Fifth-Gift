@@ -165,7 +165,9 @@ export function createOriginMemory(renderer,camera){
 
 
     // Realistic wedding garden assets.
-    const gardenBase='/immersive/public/assets/wedding/';
+    const gardenBase=import.meta.env.DEV
+        ? '/immersive/public/assets/wedding/'
+        : import.meta.env.BASE_URL+'assets/wedding/';
 
     async function gardenModel(name,path,height,positions){
         try{

@@ -6,7 +6,9 @@ import { createKabirMemory } from './kabir-memory.js';
 import { createArgumentChoreography } from './argument-choreography.js';
 import { createTearEffect } from './tear-effect.js';
 import { createPostDiaryCinematic } from './post-diary-cinematic.js';
-import { createOldJournal } from './old-journal.js';
+
+import { createBurnedJournalReader } from './burned-journal-reader.js';
+import { createWashroomEncounter } from './washroom-encounter.js';
 import { createBurnedDiary } from './attic-burned-diary.js';
 import { createAtticKabir } from './attic-kabir.js';
 import { createAtticInvestigation } from './attic-investigation.js';
@@ -18,7 +20,7 @@ if (import.meta.env.DEV) {
         const label = document.createElement('pre');
         label.id = 'fg-runtime-error';
         label.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#321;color:white;padding:10px;white-space:pre-wrap;pointer-events:none';
-        label.textContent = e.message + ' • ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
+        label.textContent = e.message + ' â€¢ ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
         document.body.append(label);
     });
 }
@@ -175,6 +177,21 @@ const childhood = createWalkHome({
 const dialogue = createDialogue(camera, player, cast, storyEngine);
 const giftInteraction = createGiftInteraction(scene, camera, player, storyEngine, childhood);
 const journal = createJournal(player, storyEngine, () => !cakeMemory.active && !celebration.seated && !childhood.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active);
+
+    const washroomEncounter = createWashroomEncounter({
+        scene,
+        camera,
+        player,
+        story: storyEngine,
+        journal,
+        cast,
+        dialogue
+    });
+
+
+
+
+
 const investigation = createInvestigation(camera, player, cast, storyEngine, journal, scene, childhood);
 const psychology = createPsychology(scene, renderer, player, storyEngine);
 const fracturedMemory = createFracturedMemory(player, storyEngine, journal, investigation);
@@ -201,11 +218,11 @@ if (photoTest && !memoryTest && !endingsTest) {
     storyEngine.collect('scarf');
     camera.position.set(-2.10,1.7,-1.58);
     camera.lookAt(-1.5,1.36,-3.3);
-    start.textContent = 'LOADING ISHA…';
+    start.textContent = 'LOADING ISHAâ€¦';
     start.disabled = true;
     const desc=menu.querySelector('.subtitle');
     desc.textContent = 'Isha has something for you.';
-    menu.querySelector('.controls').textContent = 'W to walk  ·  A / D to steer  ·  C for camera';
+    menu.querySelector('.controls').textContent = 'W to walk  Â·  A / D to steer  Â·  C for camera';
     const since=performance.now();
     function readyToPlay(){
         if(!cast.characters.isha && performance.now()-since<12000){
@@ -239,7 +256,7 @@ const cakeMemory=createCakeMemory({scene,camera,player,renderer,opening,sound,ca
 window.addEventListener('cafe-return',event=>{
     cafeResponses.splice(0,cafeResponses.length,...event.detail.answers);
     if(event.detail.preview){
-        menu.querySelector('.controls').textContent='Café memory complete · Click to replay';
+        menu.querySelector('.controls').textContent='CafÃ© memory complete Â· Click to replay';
         player.controls.unlock();menu.hidden=false;
         return;
     }
@@ -249,8 +266,8 @@ window.addEventListener('cafe-return',event=>{
     objective.hidden=false;crosshair.hidden=false;
 });
 if(dinnerTest||cakePreview){
-    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÉ';
-    menu.querySelector('.controls').textContent='E to continue  ·  1 / 2 / 3 to choose';
+    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÃ‰';
+    menu.querySelector('.controls').textContent='E to continue  Â·  1 / 2 / 3 to choose';
 }
 if (bedsideCheck) {
     start.textContent = 'TEST MEDICATION';
@@ -297,10 +314,18 @@ const burnedDiary=createBurnedDiary(
     attic,camera,player,sound,storyEngine
 );
 
+const burnedJournalReader=createBurnedJournalReader({
+    scene,
+    avani,
+    camera,
+    player,
+    story:storyEngine,
+    sound
+});
 
-const oldJournal=createOldJournal(
-    camera,player,burnedDiary,storyEngine
-);
+
+
+
 
 
 const tearEffect = createTearEffect(renderer);
@@ -318,6 +343,16 @@ const argumentPreview = import.meta.env.DEV &&
 
 
 const kabirMemory=createKabirMemory(renderer,camera);
+
+let continuationStarted=false;
+
+window.addEventListener('post-journal-completed',()=>{
+    if(continuationStarted)return;
+    continuationStarted=true;
+    player.resetMovement?.();
+    postDiaryCinematic.begin();
+});
+
 
 const panicEscape=createPanicEscape({
     camera,player,tearEffect,objective,crosshair
@@ -491,7 +526,7 @@ window.addEventListener('keydown',event=>{
 
     if(event.code==='KeyE'){
 
-        handled=oldJournal.interact() || burnedDiary.interact() || atticInvestigation.interact()
+        handled=burnedDiary.interact() || (!burnedDiary.collected && atticInvestigation.interact())
             || ((!burnedDiary.collected || player.inAttic)
                 && atticHatch.interact());
     }
@@ -508,37 +543,95 @@ window.addEventListener('keydown',event=>{
 },true);
 
 
-let oldJournalPreviewStarted=false;
 
-if(oldJournalPreview){
-    start.textContent='READ OLD JOURNAL';
+const burnedPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('burned')==='1';
+
+if(burnedPreview){
+    start.textContent='PLAY BURNT JOURNAL';
 }
 
-start.addEventListener('click', () => {
 
-    if(oldJournalPreview){
+const explorePreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('explore')==='1';
 
-        if(!oldJournalPreviewStarted){
+let exploreStarted=false;
+let exploreDinnerStarted=false;
 
-            oldJournalPreviewStarted=true;
-            burnedDiary.recoverForPreview();
+if(explorePreview){
+    start.textContent='EXPLORE BEFORE CHRISTMAS';
+}
 
-            attic.hide();
-            player.placeUpstairs(-2.10,-4.5);
-            camera.rotation.set(0,0,0);
+window.addEventListener('keydown',e=>{
+    if(!explorePreview ||
+       !exploreStarted ||
+       exploreDinnerStarted ||
+       e.code!=='KeyT' ||
+       e.repeat ||
+       !player.controls.isLocked)return;
 
-            objective.textContent='E - Read your old journal';
-            objective.hidden=false;
-        }
+    const tray=scene.getObjectByName(
+        'Vintage refrigerator'
+    )?.userData.celebration;
 
-        menu.hidden=true;
-        crosshair.hidden=false;
-        sound.start();
-        player.controls.lock();
-
+    if(!cast.characters.isha ||
+       !cast.characters.dev ||
+       !cast.characters.kabir ||
+       !tray?.ready){
+        console.log('Dinner assets still loading');
         return;
     }
 
+    exploreDinnerStarted=true;
+    player.resetMovement();
+    celebration.beginToast();
+});
+
+start.addEventListener('click', () => {
+
+    if(explorePreview){
+        if(!exploreStarted){
+            exploreStarted=true;
+
+            for(const id of ['arrival','gift','scarf','memory']){
+                storyEngine.advance(id);
+            }
+
+            storyEngine.collect('scarf');
+            storyEngine.collect('photo');
+
+            christmasStarted=true;
+
+            camera.position.set(-1.5,1.7,3.1);
+            camera.lookAt(-3.45,1.15,1.65);
+
+            player.controls.enabled=true;
+            player.resetMovement();
+
+            objective.textContent=
+                'Explore the cabin - Press T to celebrate Christmas';
+
+            cakeMemory.preload();
+        }
+
+        sound.start();
+        player.controls.lock();
+        return;
+    }
+
+
+    if(burnedPreview){
+        burnedDiary.recoverForPreview();
+        player.placeUpstairs(-2.4,-4.4);
+        camera.lookAt(-2.4,4.5,-5.5);
+        player.resetMovement();
+        menu.hidden=true;
+        sound.start();
+        burnedJournalReader.open();
+        return;
+    }
 
 
     if(journalPreview){
@@ -574,7 +667,7 @@ start.addEventListener('click', () => {
     }
 
 
-    if (atticPreview) {
+    if (atticPreview && !continuationStarted) {
         attic.show();
 
         if (!atticPreviewStarted) {
@@ -716,7 +809,7 @@ start.addEventListener('click', () => {
         childhood.begin();
         if (document.body.requestPointerLock) player.controls.lock();
         menu.querySelector('.subtitle').textContent = 'Some memories are better left unopened.';
-        menu.querySelector('.controls').textContent = 'WASD · Mouse · E to interact · ESC to pause';
+        menu.querySelector('.controls').textContent = 'WASD Â· Mouse Â· E to interact Â· ESC to pause';
         return;
     }
     if (!photoTest && !endingsTest && !memoryTest && !opening.played) {
@@ -758,7 +851,7 @@ player.controls.addEventListener('unlock', () => {
     menu.hidden = false;
     crosshair.hidden = true;
     objective.hidden = true;
-    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÉ':'RESUME GAME';
+    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÃ‰':'RESUME GAME';
 });
 
 window.addEventListener('resize', () => {
@@ -976,7 +1069,7 @@ renderer.setAnimationLoop((now) => {
     const currentlyInAttic=attic.root.visible;
 
     sound.setAtticMode(player.inAttic);
-    
+
     // Keep attic lighting restricted to the attic.
     if(player.inAttic){
         if(!attic.root.visible)attic.show();
@@ -1035,20 +1128,91 @@ renderer.setAnimationLoop((now) => {
         if (childhood.paused) return;
         childhood.tick(elapsed);
         if (childhood.cabinVisible) {
-            cast.update(dt, true);
+
+
+    cast.update(dt, true);
             details.update(dt, now);
             renderer.render(scene, perspective.update(dt));
         }
         return;
     }
 
-    if (atticPreview) {
+    // Continue the old journal chapter downstairs.
+
+
+    if(!continuationStarted && burnedDiary.collected && !player.inAttic &&
+        !atticHatch.climbing){
+
+        if(burnedJournalReader.completed){
+            objective.hidden=true;
+
+            if(player.controls.isLocked){
+                player.update(dt);
+            }
+
+            rooms.update(dt);
+            upstairs.update(dt);
+            windows.update(dt,now);
+            drapes.update(now);
+            details.update(dt,now);
+
+            renderer.render(scene,camera);
+            return;
+        }
+
+        if(burnedJournalReader.active){
+            burnedJournalReader.update(dt);
+            objective.hidden=true;
+            crosshair.hidden=true;
+            renderer.render(scene,camera);
+            return;
+        }
+
+        const inBedroom =
+        camera.position.y > 4.5 &&
+        camera.position.y < 7.2 &&
+        camera.position.x < -.15 &&
+        camera.position.x > -6 &&
+        camera.position.z < -3.45 &&
+        camera.position.z > -7;
+
+        if(inBedroom){
+        console.log('[STORY] Opening recovered journal');
+        player.resetMovement();
+        objective.hidden=true;
+        crosshair.hidden=true;
+            burnedJournalReader.open();
+            renderer.render(scene,camera);
+            return;
+        }
+
+
         if(player.controls.isLocked){
-            if(!oldJournal.active && !atticHatch.climbing &&
+            player.update(dt);
+
+            rooms.update(dt);
+            upstairs.update(dt);
+            windows.update(dt,now);
+            drapes.update(now);
+            details.update(dt,now);
+
+            objective.textContent='Return to your bedroom';
+            objective.hidden=false;
+        }
+
+        renderer.render(scene,camera);
+        return;
+    }
+
+
+
+    if (atticPreview && !continuationStarted) {
+        if(player.controls.isLocked){
+            if(!atticHatch.climbing &&
         !atticKabir.active &&
         !atticInvestigation.active)player.update(dt);
             atticHatch.update(dt);
-            atticInvestigation.update(dt);
+            if(!burnedDiary.collected) atticInvestigation.update(dt);
         atticKabir.update(dt);
         burnedDiary.update(dt);
 
@@ -1064,11 +1228,11 @@ renderer.setAnimationLoop((now) => {
 
             objective.textContent=
                 (burnedDiary.collected && !player.inAttic
-                    ? oldJournal.prompt() : '') ||
-                
+                    ? 'Return to your bedroom' : '') ||
+
 (burnedDiary.collected && atticHatch.prompt()) ||
                     burnedDiary.prompt() ||
-                    atticInvestigation.prompt() ||
+                    (!burnedDiary.collected && atticInvestigation.prompt()) ||
                     atticHatch.prompt() ||
 
                 (player.inAttic
@@ -1080,10 +1244,10 @@ renderer.setAnimationLoop((now) => {
     }
 
 
-    if(atticUnlocked){
+    if(atticUnlocked && !continuationStarted){
 
         atticHatch.update(dt);
-        atticInvestigation.update(dt);
+        if(!burnedDiary.collected) atticInvestigation.update(dt);
         atticKabir.update(dt);
         burnedDiary.update(dt);
 
@@ -1110,7 +1274,7 @@ renderer.setAnimationLoop((now) => {
                 objective.textContent=
                     (burnedDiary.collected && atticHatch.prompt()) ||
                     burnedDiary.prompt() ||
-                    atticInvestigation.prompt() ||
+                    (!burnedDiary.collected && atticInvestigation.prompt()) ||
                     atticHatch.prompt() ||
                     'Explore the attic';
             }
@@ -1138,10 +1302,10 @@ renderer.setAnimationLoop((now) => {
     }
 
 
-    
-    if(argumentPreview){
 
-        
+    if(argumentPreview || continuationStarted){
+
+
 if(kabirMemory.active){
 
     if(argumentChoreography.stage==='kabir-confession-complete'){
@@ -1220,28 +1384,17 @@ if(kabirMemory.active){
         return;
     }
 
-    // Continue the old journal chapter downstairs.
-    if(burnedDiary.collected && !player.inAttic &&
-        !atticHatch.climbing){
-
-        if(player.controls.isLocked){
-            if(!oldJournal.active)player.update(dt);
-
-            rooms.update(dt);
-            upstairs.update(dt);
-            windows.update(dt,now);
-            drapes.update(now);
-            details.update(dt,now);
-
-            objective.textContent=oldJournal.prompt();
-            objective.hidden=oldJournal.active;
-        }
-
+    if(burnedPreview && burnedJournalReader.active){
+        burnedJournalReader.update(dt);
+        menu.hidden=true;
+        objective.hidden=true;
+        crosshair.hidden=true;
         renderer.render(scene,camera);
         return;
     }
 
-    if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active) player.update(dt);
+    if (!(medicationDistress.active && !distressConversationPlayed) && !celebration.seated && !medicationInteraction.active && !dialogue.active && !giftInteraction.active && !journal.active && !investigation.active && !fracturedMemory.active && !finalMemory.active && !epilogue.active && !washroomEncounter.active) player.update(dt);
+    washroomEncounter.update(dt);
     avani.update(dt);
     dialogue.update();
     giftInteraction.update();
@@ -1272,7 +1425,7 @@ if(kabirMemory.active){
 
 
         avani.setDistress?.(medicationDistress.intensity);
-        
+
 
         objective.textContent = concernScene
             ? 'Something feels wrong...'

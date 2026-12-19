@@ -28,9 +28,9 @@ export function createSound(camera,scene) {
     scene.add(windSource);
 
     const tracks=[
-        [music,'bgm/christmas.mp3',0.22],
+        [music,'bgm/christmas.mp3',0.04],
         [fire,'sfx/fireplace.mp3',0.65],
-        [wind,'sfx/winter-wind.mp3',0.35]
+        [wind,'sfx/winter-wind.mp3',0.01]
     ];
 
     fire.setRefDistance(2);
@@ -323,6 +323,18 @@ export function createSound(camera,scene) {
     return {
         start,
         setAtticMode,
+
+        setJournalQuiet(value){
+            if(value){
+                music.setVolume(0);
+                fire.setVolume(0);
+                wind.setVolume(.08);
+            }else{
+                music.setVolume(.04*memoryMix);
+                fire.setVolume(.65*cabinLevel);
+                wind.setVolume(.01*cabinLevel);
+            }
+        },
         atticScare,
         avaniGasp,
         diaryImpact,
@@ -356,7 +368,7 @@ export function createSound(camera,scene) {
         },
         setMemoryMix(factor) {
         memoryMix = factor;
-        if (music.buffer) music.setVolume(.22 * factor);
+        if (music.buffer) music.setVolume(.04 * factor);
     }};
 }
 
