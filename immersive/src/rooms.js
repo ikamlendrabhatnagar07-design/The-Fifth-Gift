@@ -261,7 +261,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     const cakeLoader=new GLTFLoader();
 
     cakeLoader.load(
-        '/immersive/public/assets/food/strawberry_chocolate_cake/cake.gltf',
+        '/assets/food/strawberry_chocolate_cake/cake.gltf',
         gltf=>{
             const model=gltf.scene;
 
@@ -306,7 +306,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     function loadFood(asset){
         if(!foodCache.has(asset)){
             foodCache.set(asset,cakeLoader.loadAsync(
-                '/immersive/public/assets/food/'+asset+'/model.gltf'
+                '/assets/food/'+asset+'/model.gltf'
             ));
         }
         return foodCache.get(asset);

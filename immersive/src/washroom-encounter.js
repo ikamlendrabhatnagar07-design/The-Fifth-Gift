@@ -30,16 +30,20 @@ export function createWashroomEncounter({
     const doorX = B.door.x + B.door.width / 2;
 
     const route = [
-        [doorX, 3.87, -2.65],
-        [doorX, 3.87, -1.85],
-        [4.85, 3.87, -1.82],
-        ...Array.from({length:20}, (_,i) => [
-            4.85,
-            3.87 - (i+1)*3.85/20,
-            -1.82 + (i+1)*6.84/20
-        ]),
-        [3.85, .02, 5.02]
-    ].map(p => new THREE.Vector3(...p));
+    [doorX, B.base+.02, -2.65],
+    [4.85, B.base+.02, -2.65],
+    [4.85, B.base+.02, -2.00],
+    [4.85, B.base+.02, -1.82],
+
+    ...Array.from({length:19}, (_,i) => [
+        4.85,
+        (19-i)*3.85/20+.02,
+        -1.82+(i+1)*.36
+    ]),
+
+    [4.85, .02, 5.42],
+    [3.60, .02, 5.42]
+].map(p => new THREE.Vector3(...p));
 
     function facePlayer(isha, dt) {
         const yaw = Math.atan2(
@@ -236,7 +240,18 @@ export function createWashroomEncounter({
                 dialogue.playScripted(
                     washroomDialogue,
                     () => {
-                        phase = 'departure';
+                        
+    phase = 'departure';
+
+    story.collect('isha-washroom-complete');
+
+    window.dispatchEvent(
+        new CustomEvent('attic-unlocked')
+    );
+
+    objective.textContent = 'Find the attic';
+    objective.hidden = false;
+
                         waypoint = 1;
                         cast.playIsha('Walk Formal');
                     }
@@ -257,14 +272,7 @@ export function createWashroomEncounter({
                     cast.controlIsha(false);
                     phase = 'finished';
 
-                    story.collect('isha-washroom-complete');
-
-                    window.dispatchEvent(
-                        new CustomEvent('attic-unlocked')
-                    );
-
-                    objective.textContent = 'Find the attic';
-                    objective.hidden = false;
+                    
                     return;
                 }
 
@@ -283,7 +291,16 @@ export function createWashroomEncounter({
                     Math.cos(yaw-isha.rotation.y)
                 );
 
-                isha.rotation.y += diff*Math.min(1,dt*7);
+                
+    isha.rotation.y += diff*Math.min(1,dt*8);
+
+    if(Math.abs(diff)>.18){
+        cast.playIsha('Anrico Standing 11');
+        return;
+    }
+
+    cast.playIsha('Walk Formal');
+
 
                 isha.position.addScaledVector(
                     delta.normalize(),
