@@ -11,7 +11,7 @@ window.GIFT_STORY = {
     gift: {
       when: "SHIMLA  /  CHRISTMAS EVE", title: "The Fifth Gift",
       text: "It's Christmas Eve in Shimla. Exactly one year since Tara disappeared. She was my best friend. We grew up together, shared secrets, and imagined growing old together. I remember those years clearly. But the night she disappeared? Only fragments. Tonight, my elder brother Kabir, Tara's husband Dev, and our mutual friend Isha have gathered in this cabin for Christmas. Four people. Four opened presents. Yet beneath the tree lies a fifth gift, addressed to me.",
-      voice: "assets/opening.m4a",
+      voice: "",
       choices: [["Open the fifth gift", "childhood"]]
     },
     childhood: {
@@ -20,13 +20,13 @@ window.GIFT_STORY = {
       text: "Tara wraps one end of the burgundy scarf around my neck and keeps the other for herself. 'Now you can't leave me behind,' she laughs. We walk home through the winter fog, neither of us knowing how precious this ordinary afternoon would become.",
       gain: "scarf", image: "assets/scarf.svg",
       // Optional. Leave voice empty until the MP3 is in the assets folder.
-      voice: "assets/childhood-voice.m4a",
+      voice: "",
       choices: [["Return to the cabin", "return"]]
     },
     return: {
       when: "TONIGHT  /  THE CABIN", title: "Kabir goes quiet",
       text: "Kabir goes quiet. \"Where did you find that scarf?\"",
-      voice: "assets/return-voice.m4a",
+      voice: "",
       choices: [["Start asking questions", "investigate"], ["Replay the memory", "childhood"]]
     },
     investigate: {
@@ -40,25 +40,25 @@ window.GIFT_STORY = {
     isha: {
       when: "TONIGHT  /  ISHA", title: "A box of keepsakes",
       text: "Isha shows me a photograph from the same box where she found the scarf. \"I found something that belonged to you. I thought you might want it back.\"",
-      voice: "assets/isha-warm.m4a",
+      voice: "",
       gain: "photo", choices: [["Back to the room", "investigate"]]
     },
     dev: {
       when: "TONIGHT  /  DEV", title: "The last sighting",
       text: "Dev lowers his eyes. \"The last time I saw Tara was just before dinner on Christmas Eve.\"",
-      voice: "assets/dev-voice.m4a",
+      voice: "",
       gain: "time", choices: [["Back to the room", "investigate"]]
     },
     kabir: {
       when: "TONIGHT  /  KABIR", title: "My brother",
       text: "Kabir looks away. \"What is it you want to show me?\"",
-      voice: "assets/kabir-voice.m4a",
+      voice: "",
       choices: [["Show the photograph", "answer", ["photo"]], ["Back to the room", "investigate"]]
     },
     answer: {
       when: "TONIGHT  /  KABIR", title: "Recognition",
       text: "Kabir recognises the photograph. \"Where did Isha find this photograph? Which box?\"",
-      voice: "assets/answer-voice.m4a",
+      voice: "",
       flag: "asked", choices: [["Back to the room", "investigate"]]
     },
     memory: {

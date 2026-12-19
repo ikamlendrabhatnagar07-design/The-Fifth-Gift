@@ -63,6 +63,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     function playAudio(file) {
         if(voice) voice.pause();
         voice = new Audio(file);
+        voice.muted = true;
         voice.play().catch(console.warn);
     }
 
