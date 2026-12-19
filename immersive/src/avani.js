@@ -18,6 +18,8 @@ export function createAvani(scene, camera) {
     let thirdPerson = false;
     let initialized = false;
     let seated = false;
+    let seatPosition = [-4.08,.02,2.04];
+    let seatRotation = Math.PI/2;
     let speaking = false;
 
     const actions = {};
@@ -80,8 +82,8 @@ export function createAvani(scene, camera) {
 
     function update(dt) {
         if(seated){
-            body.position.set(-4.08,.02,2.04);
-            body.rotation.y=Math.PI/2;
+            body.position.set(...seatPosition);
+            body.rotation.y=seatRotation;
             play(speaking?'Sitting Talking':'Sitting Idle');
             if(mixer)mixer.update(dt);
             previous.copy(camera.position);
@@ -153,7 +155,17 @@ export function createAvani(scene, camera) {
     return {
         body,
         leaveDinner(){seated=false;speaking=false;play('Standing 04');},
+        sitAt(x,y,z,rotation){
+            seatPosition=[x,y,z];
+            seatRotation=rotation;
+            seated=true;
+            speaking=false;
+            play('Sitting Idle');
+        },
+
         sit(){
+            seatPosition=[-4.08,.02,2.04];
+            seatRotation=Math.PI/2;
             seated=true;
             play('Sitting Idle');
         },

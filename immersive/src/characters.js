@@ -640,6 +640,34 @@ export function createCharacters(scene, camera, colliders = []) {
             currentIshaAction = next;
         },
 
+        
+        prepareArgument(){
+
+            celebrationSeating=false;
+            kabirSeated=false;
+            ishaScripted=true;
+
+            attentionSpeaker=null;
+
+            kabirTarget=null;
+            kabirReturning=false;
+
+            for(const r of Object.values(routines)){
+                r.seated=false;
+                r.target=null;
+                r.walking=false;
+                r.goingToSeat=false;
+            }
+
+            this.playKabir('Standing 02');
+            this.playDev('Standing 02');
+            this.playIsha('Anrico Standing 11');
+        },
+
+        tickArgument(dt){
+            mixers.forEach(mixer=>mixer.update(dt));
+        },
+
         update(dt, movementPaused = false) {
             updateConversationAttention(dt);
             mixers.forEach(mixer => mixer.update(dt));

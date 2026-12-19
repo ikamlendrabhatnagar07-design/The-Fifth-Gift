@@ -1,3 +1,11 @@
+import { createOriginMemory } from './origin-memory.js';
+import { createAvaniBreakdown } from './avani-breakdown.js';
+import { createDevConfrontation } from './dev-confrontation.js';
+import { createPanicEscape } from './panic-escape.js';
+import { createKabirMemory } from './kabir-memory.js';
+import { createArgumentChoreography } from './argument-choreography.js';
+import { createTearEffect } from './tear-effect.js';
+import { createPostDiaryCinematic } from './post-diary-cinematic.js';
 import { createOldJournal } from './old-journal.js';
 import { createBurnedDiary } from './attic-burned-diary.js';
 import { createAtticKabir } from './attic-kabir.js';
@@ -293,6 +301,167 @@ const burnedDiary=createBurnedDiary(
 const oldJournal=createOldJournal(
     camera,player,burnedDiary,storyEngine
 );
+
+
+const tearEffect = createTearEffect(renderer);
+
+
+const argumentChoreography =
+    createArgumentChoreography(cast,camera);
+
+const postDiaryCinematic = createPostDiaryCinematic(
+    camera, player, avani, sound, objective, tearEffect
+);
+
+const argumentPreview = import.meta.env.DEV &&
+    new URLSearchParams(location.search).get('argument') === '1';
+
+
+const kabirMemory=createKabirMemory(renderer,camera);
+
+const panicEscape=createPanicEscape({
+    camera,player,tearEffect,objective,crosshair
+});
+
+
+
+window.addEventListener(
+    'kabir-confession-complete',
+    ()=>{
+        opening.pause();
+        sound.setMemoryMix(0);
+        sound.setCabinLevel(0);
+        kabirMemory.begin();
+    }
+);
+
+window.addEventListener(
+    'kabir-memory-complete',
+    ()=>{
+
+        objective.hidden=false;
+        objective.textContent='Get some fresh air';
+        panicEscape.begin();
+
+        sound.setMemoryMix(0);
+        sound.setCabinLevel(1);
+
+
+        player.resetMovement?.();
+    }
+);
+
+
+
+const originMemory=createOriginMemory(renderer,camera);
+
+window.addEventListener('avani-collapsed',()=>{
+
+    setTimeout(()=>{
+
+        originMemory.begin();
+        avaniBreakdown.revealMemory();
+
+    },3000);
+
+});
+
+const avaniBreakdown=createAvaniBreakdown({
+    camera,player,renderer,
+    tearEffect,objective,crosshair
+});
+
+window.addEventListener(
+    'avani-affair-shock',
+    ()=>avaniBreakdown.begin()
+);
+
+window.addEventListener(
+    'dev-affair-revealed',
+    ()=>avaniBreakdown.returnInside()
+);
+
+const devConfrontation=createDevConfrontation({
+    cast,camera,player,objective
+});
+
+window.addEventListener(
+    'panic-escape-complete',
+    ()=>devConfrontation.begin()
+);
+
+if(argumentPreview){
+    start.textContent='PREVIEW ARGUMENT';
+
+    start.addEventListener('click',event=>{
+        event.stopImmediatePropagation();
+
+        menu.hidden=true;
+        sound.start();
+        player.controls.lock();
+
+        if(new URLSearchParams(location.search).get('kabirMemory')==='1'){
+            opening.pause();
+            sound.setMemoryMix(0);
+            sound.setCabinLevel(0);
+
+
+            if(new URLSearchParams(location.search)
+                .has('devTest')){
+
+                if(new URLSearchParams(location.search).has('weddingTest')){
+        originMemory.begin();
+        return;
+    }
+
+    function startDevCheckpoint(){
+
+                    if(!argumentChoreography
+                        .restoreConfessionCheckpoint()){
+
+                        requestAnimationFrame(
+                            startDevCheckpoint
+                        );
+
+                        return;
+                    }
+
+                    camera.position.set(.15,1.65,12.5);
+                    camera.lookAt(.15,1.55,20);
+
+                    player.resetMovement?.();
+
+                    sound.setMemoryMix(0);
+                    sound.setCabinLevel(1);
+
+                    objective.hidden=true;
+
+                    panicEscape.begin();
+                }
+
+                startDevCheckpoint();
+
+                return;
+            }
+
+            function startMemoryCheckpoint(){
+
+                if(!argumentChoreography.restoreConfessionCheckpoint()){
+                    requestAnimationFrame(startMemoryCheckpoint);
+                    return;
+                }
+
+                player.resetMovement?.();
+                kabirMemory.begin();
+            }
+
+            startMemoryCheckpoint();
+
+        }else{
+            postDiaryCinematic.begin();
+        }
+    },true);
+}
 
 let atticPreviewStarted=false;
 let atticUnlocked=atticPreview || oldJournalPreview;
@@ -969,6 +1138,88 @@ renderer.setAnimationLoop((now) => {
     }
 
 
+    
+    if(argumentPreview){
+
+        
+if(kabirMemory.active){
+
+    if(argumentChoreography.stage==='kabir-confession-complete'){
+        argumentChoreography.update(dt,false);
+    }
+
+
+            if(!kabirMemory.update(dt)){
+                renderer.render(scene,camera);
+            }
+
+            return;
+        }
+
+        details.update(dt,now);
+        windows.update(dt,now);
+        drapes.update(now);
+
+        if(originMemory.active){
+            originMemory.update(dt);
+            return;
+        }
+
+        if(panicEscape.active || panicEscape.finished){
+
+            if(player.controls.isLocked){
+
+
+                if(!devConfrontation.conversationActive &&
+       !avaniBreakdown.movementLocked){
+        player.update(dt);
+    }
+                avani.update(dt);
+                argumentChoreography.update(dt,false);
+
+
+                rooms.update(dt);
+                exterior.update(dt);
+                footprints.update();
+
+                panicEscape.update(dt);
+    devConfrontation.update(dt);
+    avaniBreakdown.update(dt);
+            }
+
+            tearEffect.render(scene,camera,dt);
+            return;
+        }
+
+
+
+        if(postDiaryCinematic.active ||
+           postDiaryCinematic.finished){
+
+            argumentChoreography.update(
+                dt,postDiaryCinematic.active
+            );
+        }
+
+        if(postDiaryCinematic.active){
+            tearEffect.render(
+                scene,postDiaryCinematic.update(dt),dt
+            );
+        }else{
+            if(player.controls.isLocked &&
+                postDiaryCinematic.finished &&
+                !argumentChoreography.conversationActive){
+                player.update(dt);
+                avani.update(dt);
+                rooms.update(dt);
+                exterior.update(dt);
+                footprints.update();
+            }
+            tearEffect.render(scene,camera,dt);
+        }
+        return;
+    }
+
     // Continue the old journal chapter downstairs.
     if(burnedDiary.collected && !player.inAttic &&
         !atticHatch.climbing){
@@ -1070,3 +1321,22 @@ renderer.setAnimationLoop((now) => {
         distressView(celebration.getCamera(dt,perspective.update(dt)),dt)
     );
 });
+
+
+window.addEventListener('panic-return-start',()=>{
+
+    tearEffect.startTearEffect({
+        intensity:.92,
+        duration:Infinity
+    });
+
+    objective.hidden=true;
+    crosshair.hidden=true;
+
+});
+
+
+window.addEventListener(
+    'dev-open-front-door',
+    ()=>exterior.setDoorForCapture(true)
+);

@@ -55,7 +55,8 @@ export function createOpening() {
         narration.pause();
         active = false;
         overlay.hidden = true;
-        music.volume = 0.16;
+        music.pause();
+        music.currentTime = 0;
 
         if (callback) callback();
     });
@@ -78,7 +79,7 @@ export function createOpening() {
             callback = onComplete;
 
             overlay.hidden = false;
-            if(!atticMuted) music.play().catch(() => {});
+            if(active && !atticMuted) music.play().catch(() => {});
             narration.play().catch(() => {
                 next.textContent = 'ENTER THE CABIN';
             });
@@ -89,7 +90,7 @@ export function createOpening() {
         },
 
         resume() {
-            if(!atticMuted) music.play().catch(() => {});
+            if(active && !atticMuted) music.play().catch(() => {});
         }
     };
 }
