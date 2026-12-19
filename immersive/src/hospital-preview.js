@@ -1,4 +1,9 @@
 ﻿import {
+    createHospitalClosingFX,
+    createBedroomEndingFX
+} from './hospital-ending-fx.js';
+
+import {
     prepareHospitalActor,
     restoreHospitalActor,
     updateHospitalActor,
@@ -312,6 +317,8 @@ button.onclick=async()=>{
 
 let awakeningFX=null;
 
+let closingFX=null;
+let bedroomFX=null;
 function frame(now){
 
     requestAnimationFrame(frame);
@@ -459,6 +466,7 @@ subtitle.textContent=dialogue.find(
 )?.[2]||'';
 
         if(t>=20.6){
+if(!closingFX)closingFX=createHospitalClosingFX(renderer);
     const closing=THREE.MathUtils.smoothstep(
         t,20.6,21.4
     );
@@ -503,7 +511,8 @@ if(t<21.4){
         :()=>{};
 
     try{
-        hospitalRefocus(t,renderer);
+        if(t>=20.6)closingFX?.update(t);
+hospitalRefocus(t,renderer);
         const restoreDrift=hospitalCameraDrift(camera,t);
         try{
             renderer.render(scene,camera);
@@ -519,6 +528,9 @@ if(t<21.4){
     }else{
         if(!cut){
             cut=true;
+closingFX?.dispose();
+closingFX=null;
+bedroomFX=createBedroomEndingFX(bedroom,renderer);
 characterLighting.dispose();
             window.speechSynthesis?.cancel();
             if(audio?.state!=='closed')audio?.close().catch(()=>{});
@@ -534,6 +546,11 @@ characterLighting.dispose();
         }
 
         awakening.update(Math.min(t-23,2.7));
+bedroomFX?.update(Math.min(t-23,2.7));
+if(t>=25.7){
+    bedroomFX?.dispose();
+    bedroomFX=null;
+}
 renderer.toneMappingExposure=1.1;
 renderer.render(bedroom,camera);
     }
@@ -562,6 +579,7 @@ window.addEventListener('resize',()=>{
 
 
 installHospitalAudioDebug();
+
 
 
 
