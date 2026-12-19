@@ -1,213 +1,229 @@
-import photographURL from './walk-home/scene/photograph.webp';
-﻿import { renderBurnedPage } from './burned-page-renderer.js';
+﻿import * as THREE from 'three';
+import { renderBurnedPage } from './burned-page-renderer.js';
+import { burnedEntries, postJournalThoughts } from './burned-entries.js';
+import { loadLeatherJournal } from './leather-journal.js';
 
 export function createBurnedJournalReader({
-    camera, player, story, sound
+    scene, camera, player, story, sound, avani
 }) {
     const objective=document.querySelector('#objective');
     const crosshair=document.querySelector('#crosshair');
 
-    let active=false;
-    let completed=false;
-    let page=0;
-    let timer;
-    let ready=false;
-    let savedRotation;
-    let savedPosition;
-    let audioContext;
+    let active=false,completed=false;
+    let page=0,elapsed=0;
+    let phase='idle';
+    let savedPosition,savedQuaternion,savedFov;
+    let savedEnabled;
+    let thoughtIndex=0;
 
-    const entries=[
-        {
-            lines:['12 December','Kabir still',
-                'has feelings','for Tara.',
-                "He won't admit it."],
-            whispers:[
-                'Kabir still...',
-                'Has feelings... for Tara?',
-                "He won't admit it..."
-            ]
-        },
-        {
-            lines:[],
-            photo:true,
-            whispers:['Tara...','I remember this photograph.']
-        },
-        {
-            lines:['16 December','Dev called',
-                'me again.',"Tara doesn't",
-                'know about it.'],
-            whispers:[
-                'Dev called... me again.',
-                "Tara doesn't... know?",
-                'Know about what?'
-            ]
-        },
-        {
-            lines:['20 December','I think she',
-                'knows something.','She barely',
-                'spoke to me.'],
-            whispers:[
-                'I think she... knows something.',
-                'She barely... spoke to me.',
-                'Tara?'
-            ]
-        },
-        {
-            lines:[],
-            photo:true,
-            whispers:[
-                'This part is completely burnt...',
-                "I can't make it out."
-            ]
-        },
-        {
-            lines:['23 December','Kabir was angry.',
-                'I have never','seen him',
-                'like this before.'],
-            whispers:[
-                'Kabir was angry...',
-                'I have never seen him...',
-                'Like this before.'
-            ]
-        },
-        {
-            lines:[],
-            photo:true,
-            whispers:[
-                'Wait...',
-                'Why is this here?'
-            ]
-        },
-        {
-            lines:['24 December','Tara wants',
-                'to talk tonight.',"I don't know",
-                'what to tell her.'],
-            whispers:[
-                'Tara wants... to talk tonight.',
-                "I don't know...",
-                'What to tell her.',
-                'Christmas Eve...'
-            ]
-        }
-    ];
+    const root=new THREE.Group();
+    root.name='Physical burnt journal';
+    root.visible=false;
+    scene.add(root);
 
-    const panel=document.createElement('section');
+    const closed=new THREE.Group();
+    root.add(closed);
+    loadLeatherJournal(closed);
 
-    panel.style.cssText=`
-        position:fixed;inset:0;
-        z-index:1200;
-        display:none;
-        align-items:center;
-        justify-content:center;
-        background:rgba(12,9,7,.65);
-        backdrop-filter:blur(3px);
-        perspective:1400px;
-    `;
+    const opened=new THREE.Group();
+    root.add(opened);
+    opened.visible=false;
 
-    const book=document.createElement('div');
+    const leather=new THREE.MeshStandardMaterial({
+        color:0x382820,
+        roughness:.98
+    });
 
-    book.style.cssText=`
-        position:relative;
-        width:min(820px,90vw);
-        height:min(640px,78vh);
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        background:linear-gradient(110deg,
-            #211711,#493124,#211711);
-        border:5px solid #281b13;
-        border-radius:7px 12px 12px 7px;
-        box-shadow:0 25px 90px #000b;
-        transform:rotateX(5deg);
-        overflow:hidden;
-    `;
+    const charcoal=new THREE.MeshStandardMaterial({
+        color:0x211b17,
+        roughness:1
+    });
 
-    const sheet=document.createElement('div');
+    function cover(side){
+        const pivot=new THREE.Group();
+        opened.add(pivot);
 
-    sheet.style.cssText=`
-        width:100%;height:100%;
-        display:flex;
-        align-items:center;
-        justify-content:center;
-        filter:drop-shadow(5px 8px 7px #0009);
-        transform-origin:left center;
-    `;
-
-    const subtitle=document.createElement('div');
-
-    subtitle.style.cssText=`
-        position:fixed;bottom:7%;
-        left:10%;width:80%;
-        z-index:1300;
-        color:#e9e2d7;
-        font:italic 21px Georgia,serif;
-        text-align:center;
-        text-shadow:0 2px 7px black;
-        pointer-events:none;
-    `;
-
-    const next=document.createElement('button');
-
-    next.style.cssText=`
-        position:absolute;
-        bottom:15px;right:20px;
-        padding:9px 17px;
-        color:#d6c5aa;
-        background:#211a16;
-        border:1px solid #70543c;
-        font:14px Georgia,serif;
-        cursor:pointer;
-    `;
-
-    book.append(sheet,next);
-    panel.append(book);
-    document.body.append(panel,subtitle);
-
-    const textures=new Map();
-    const photos=new Map();
-
-    const originalPhoto=new Image();
-
-    originalPhoto.onload=()=>{
-        for(const index of [1,4,6]){
-            photos.set(index,originalPhoto);
-            textures.delete(index);
-        }
-    };
-
-    originalPhoto.src=photographURL;
-
-    function murmur(line){
-        if(!('speechSynthesis' in window))return;
-
-        speechSynthesis.cancel();
-
-        const voice=new SpeechSynthesisUtterance(line);
-        voice.lang='en-IN';
-        voice.rate=.76;
-        voice.pitch=.88;
-        voice.volume=.24;
-
-        const voices=speechSynthesis.getVoices();
-
-        const preferred=voices.find(v=>
-            /female|zira|heera/i.test(v.name)
+        const geo=new THREE.BoxGeometry(
+            .225,.012,.32,24,2,32
         );
 
-        if(preferred)voice.voice=preferred;
+        const pos=geo.attributes.position;
 
-        speechSynthesis.speak(voice);
+        for(let i=0;i<pos.count;i++){
+            const x=pos.getX(i);
+            const z=pos.getZ(i);
+
+            const edge=Math.pow(
+                Math.abs(x)/.1125,4
+            );
+
+            pos.setY(i,pos.getY(i)
+                +edge*.012*Math.sin(z*24+side)
+                +Math.sin(z*36+x*40)*.002);
+
+            pos.setX(i,x+Math.sin(z*83)*edge*.003);
+        }
+
+        geo.computeVertexNormals();
+
+        const mesh=new THREE.Mesh(geo,leather);
+        mesh.position.x=side*.1125;
+        mesh.castShadow=true;
+        mesh.receiveShadow=true;
+
+        pivot.add(mesh);
+        return pivot;
     }
+
+    const leftCover=cover(-1);
+    const rightCover=cover(1);
+
+    const spine=new THREE.Mesh(
+        new THREE.BoxGeometry(.023,.024,.315),
+        charcoal
+    );
+
+    opened.add(spine);
+
+    // Exposed binding threads.
+    const thread=new THREE.MeshStandardMaterial({
+        color:0x76644b,roughness:1
+    });
+
+    for(let i=0;i<9;i++){
+        const stitch=new THREE.Mesh(
+            new THREE.TorusGeometry(.009,.0012,5,12),
+            thread
+        );
+
+        stitch.rotation.y=Math.PI/2;
+        stitch.position.set(0,.012,-.13+i*.032);
+        opened.add(stitch);
+    }
+
+    const sheets=[];
+
+    for(let i=0;i<8;i++){
+        const texture=new THREE.CanvasTexture(
+            renderBurnedPage(i)
+        );
+
+        texture.colorSpace=THREE.SRGBColorSpace;
+        texture.anisotropy=8;
+
+        const geo=new THREE.PlaneGeometry(
+            .207,.295,40,48
+        );
+
+        geo.rotateX(-Math.PI/2);
+        geo.translate(.105,0,0);
+
+        const pos=geo.attributes.position;
+        const original=pos.array.slice();
+
+        const mat=new THREE.MeshStandardMaterial({
+            map:texture,
+            bumpMap:texture,
+            bumpScale:.001,
+            alphaTest:.45,
+            side:THREE.DoubleSide,
+            roughness:.96
+        });
+
+        mat.side=THREE.FrontSide;
+
+        const reverseCanvas=document.createElement('canvas');
+        reverseCanvas.width=texture.image.width;
+        reverseCanvas.height=texture.image.height;
+
+        const rc=reverseCanvas.getContext('2d');
+
+        rc.translate(reverseCanvas.width,0);
+        rc.scale(-1,1);
+        rc.drawImage(texture.image,0,0);
+
+        const reverseTexture=new THREE.CanvasTexture(
+            reverseCanvas
+        );
+
+        reverseTexture.colorSpace=THREE.SRGBColorSpace;
+        reverseTexture.anisotropy=8;
+
+        const reverseMaterial=mat.clone();
+        reverseMaterial.map=reverseTexture;
+        reverseMaterial.bumpMap=reverseTexture;
+        reverseMaterial.side=THREE.BackSide;
+
+        const mesh=new THREE.Mesh(geo,mat);
+
+        const reverse=new THREE.Mesh(
+            geo,reverseMaterial
+        );
+
+        mesh.add(reverse);
+        mesh.position.y=.018+(7-i)*.0012;
+        mesh.castShadow=true;
+        mesh.receiveShadow=true;
+
+        opened.add(mesh);
+        sheets.push({mesh,original});
+    }
+
+    function deform(index,turn){
+        const {mesh,original}=sheets[index];
+        const pos=mesh.geometry.attributes.position;
+
+        for(let i=0;i<pos.count;i++){
+            const x=original[i*3];
+            const z=original[i*3+2];
+            const u=x/.21;
+
+            const angle=turn*Math.PI;
+            const bend=Math.sin(turn*Math.PI)
+                *Math.sin(u*Math.PI)*.052;
+
+            pos.setXYZ(i,
+                x*Math.cos(angle),
+                x*Math.sin(angle)+bend
+                    +Math.pow(u,4)*.007
+                    +Math.sin(z*48+index)*.0018,
+                z
+            );
+        }
+
+        pos.needsUpdate=true;
+        mesh.geometry.computeVertexNormals();
+    }
+
+    const subtitle=document.createElement('div');
+    subtitle.style.cssText=`
+        position:fixed;bottom:8%;left:10%;width:80%;
+        text-align:center;color:#e9dfce;
+        font:italic 21px Georgia,serif;
+        text-shadow:0 2px 8px black;
+        pointer-events:none;z-index:1300;
+    `;
+
+    const hint=document.createElement('div');
+    hint.style.cssText=`
+        position:fixed;bottom:3%;right:4%;
+        color:#d8cbb7;font:15px Georgia,serif;
+        text-shadow:0 2px 5px black;
+        pointer-events:none;z-index:1300;
+    `;
+
+    document.body.append(subtitle,hint);
+
+    let audioContext;
 
     function rustle(){
         try{
             audioContext ||= new AudioContext();
             audioContext.resume();
 
-            const duration=.38;
             const rate=audioContext.sampleRate;
             const buffer=audioContext.createBuffer(
-                1,rate*duration,rate
+                1,Math.floor(rate*.48),rate
             );
 
             const data=buffer.getChannelData(0);
@@ -215,8 +231,7 @@ export function createBurnedJournalReader({
             for(let i=0;i<data.length;i++){
                 const t=i/data.length;
                 data[i]=(Math.random()*2-1)
-                    *Math.sin(Math.PI*t)
-                    *(.3+.7*Math.random());
+                    *Math.sin(Math.PI*t)*.3;
             }
 
             const source=audioContext.createBufferSource();
@@ -225,220 +240,266 @@ export function createBurnedJournalReader({
 
             source.buffer=buffer;
             filter.type='bandpass';
-            filter.frequency.value=1700;
-            filter.Q.value=.7;
-            gain.gain.value=.065;
+            filter.frequency.value=1900;
+            gain.gain.value=.09;
 
             source.connect(filter);
             filter.connect(gain);
             gain.connect(audioContext.destination);
             source.start();
-        }catch(error){}
+        }catch{}
     }
 
-    function sequence(lines,onDone){
-        clearTimeout(timer);
-        let i=0;
+    function changePhase(next){
+        phase=next;
+        elapsed=0;
+    }
 
-        function advance(){
-            if(i>=lines.length){
-                subtitle.textContent='';
-                onDone?.();
-                return;
+    function updatePageVisibility(turning=false){
+        sheets.forEach(({mesh},i)=>{
+            mesh.visible=
+                i===page ||
+                i===page-1 ||
+                (turning && i===page+1);
+
+            mesh.position.y=.022;
+
+            if(i===page-1){
+                mesh.position.y=.024;
             }
 
-            const line=lines[i++];
-            subtitle.textContent=line;
-            murmur(line);
-
-            timer=setTimeout(
-                advance,
-                Math.max(2600,line.length*85+900)
-            );
-        }
-
-        timer=setTimeout(advance,1200);
+            if(turning && i===page+1){
+                mesh.position.y=.019;
+            }
+        });
     }
 
-    function displayPage(){
-        ready=false;
-        next.disabled=true;
-        next.style.opacity='.35';
+    
+    function isolatePages(){
+        sheets.forEach(({mesh},i)=>{
+            mesh.visible=i===page || i===page-1;
+            mesh.position.y=.024;
+        });
+    }
 
-        sheet.replaceChildren();
+    function readPage(){
+        updatePageVisibility();
+        isolatePages();
+        changePhase('reading');
+        hint.textContent=page===7
+            ? 'E - Close journal'
+            : 'E - Turn page  '+(page+1)+'/8';
+    }
 
-        const entry=entries[page];
+    function advance(){
+        if(!active||phase!=='reading')return;
 
-        if(!textures.has(page)){
-            textures.set(page,renderBurnedPage(
-                page,entry.lines,photos.get(page)
-            ));
+        hint.textContent='';
+        rustle();
+
+        if(page!==7){
+        updatePageVisibility(true);
+
+        if(page>0){
+            sheets[page-1].mesh.visible=false;
         }
+    }
 
-        const canvas=textures.get(page);
-
-        canvas.style.cssText=`
-            width:auto;height:100%;
-            max-width:100%;
-            object-fit:contain;
-        `;
-
-        sheet.append(canvas);
-
-        sheet.animate([
-            {transform:'rotateY(-65deg)',opacity:.35},
-            {transform:'rotateY(0deg)',opacity:1}
-        ],{
-            duration:650,
-            easing:'ease-out'
+    if(page<7){
+        sheets.forEach(({mesh},i)=>{
+            mesh.visible=i===page || i===page+1;
+            mesh.position.y=i===page?.028:.018;
         });
+    }
+    changePhase(page===7?'closing':'turning');
+    }
 
-        next.textContent=page===7
-            ? 'Close journal'
-            : 'Turn page '+(page+1)+'/8';
+    window.addEventListener('keydown',e=>{
+        if(e.code!=='KeyE'||e.repeat||!active)return;
+        e.preventDefault();
+        advance();
+    });
 
-        sequence(entry.whispers,()=>{
-            ready=true;
-            next.disabled=false;
-            next.style.opacity='1';
-        });
+    const bookPosition=new THREE.Vector3(
+        -2.65,4.88,-5.1
+    );
+
+    const readPosition=new THREE.Vector3(
+        -2.65,5.46,-4.87
+    );
+
+    const readTarget=bookPosition.clone();
+
+    function frameCamera(dt){
+        const t=1-Math.exp(-dt*4);
+        camera.position.lerp(readPosition,t);
+        camera.lookAt(readTarget);
     }
 
     function finish(){
-        window.speechSynthesis?.cancel();
-        sound.setJournalQuiet?.(true);
-        ready=false;
-        rustle();
-
-        panel.style.display='none';
+        root.visible=false;
         subtitle.textContent='';
+        hint.textContent='';
 
-        const thoughts=[
-            'Why was Tara avoiding me?',
-            'What did I do to her?',
-            "And why can't I remember any of this?",
-            'Who tried to burn this?'
-        ];
+        camera.position.copy(savedPosition);
+        camera.quaternion.copy(savedQuaternion);
+        camera.fov=savedFov;
+        camera.updateProjectionMatrix();
 
-        let i=0;
-
-        function advance(){
-            if(i>=thoughts.length){
-                subtitle.textContent='';
-                completed=true;
-                active=false;
-
-                player.resetMovement?.();
-
-                story.collect('post-journal-completed');
-
-                window.dispatchEvent(
-                    new CustomEvent(
-                        'post-journal-completed'
-                    )
-                );
-
-                camera.position.y+=.48;
-                camera.rotation.copy(savedRotation);
-                sound.setJournalQuiet?.(false);
-
-                if(crosshair)crosshair.hidden=false;
-
-                
-    const resume=document.createElement('button');
-
-    resume.textContent='Click to resume';
-
-    resume.style.cssText=`
-        position:fixed;
-        bottom:12%;
-        left:50%;
-        transform:translateX(-50%);
-        z-index:1500;
-        padding:12px 24px;
-        background:#211a16;
-        color:#ded4c5;
-        border:1px solid #79644e;
-        font:16px Georgia,serif;
-        cursor:pointer;
-    `;
-
-    document.body.append(resume);
-
-    resume.addEventListener('click',()=>{
+        player.controls.enabled=savedEnabled;
         player.resetMovement?.();
-        player.controls.lock();
-    });
 
-    player.controls.addEventListener('lock',()=>{
-        resume.remove();
-    });
-    
-                return;
-            }
+        sound.setJournalQuiet?.(false);
 
-            if(i===3){
-                camera.rotation.x=-.65;
-            }
+        active=false;
+        completed=true;
 
-            subtitle.textContent=thoughts[i++];
+        if(crosshair)crosshair.hidden=false;
 
-            timer=setTimeout(advance,4500);
+        story.collect('post-journal-completed');
+
+        window.dispatchEvent(
+            new CustomEvent('post-journal-completed')
+        );
+
+        if(!player.controls.isLocked){
+            const resume=document.createElement('button');
+            resume.textContent='Click to resume';
+            resume.style.cssText=`
+                position:fixed;bottom:12%;left:50%;
+                transform:translateX(-50%);
+                z-index:1500;padding:12px 24px;
+            `;
+
+            document.body.append(resume);
+
+            resume.onclick=()=>{
+                player.controls.lock();
+                resume.remove();
+            };
         }
-
-        timer=setTimeout(advance,4000);
     }
-
-    next.addEventListener('click',()=>{
-        if(!active || !ready)return;
-
-        if(page===7){
-            finish();
-            return;
-        }
-
-        page++;
-        rustle();
-        displayPage();
-    });
 
     return {
         open(){
-            if(active || completed)return;
+            if(active||completed)return;
 
             active=true;
             page=0;
 
-            savedRotation=camera.rotation.clone();
             savedPosition=camera.position.clone();
-        savedPosition.y-=.48;
-        camera.position.copy(savedPosition);
-        camera.rotation.x=-.28;
-        sound.setJournalQuiet?.(true);
+            savedQuaternion=camera.quaternion.clone();
+            savedFov=camera.fov;
+            savedEnabled=player.controls.enabled;
 
             player.resetMovement?.();
-            player.controls.unlock();
+            player.controls.enabled=false;
 
-            if(objective)objective.hidden=true;
-            if(crosshair)crosshair.hidden=true;
+            sound.setJournalQuiet?.(true);
 
-            panel.style.display='flex';
+            objective.hidden=true;
+            crosshair.hidden=true;
 
-            rustle();
-            displayPage();
+            root.position.copy(bookPosition);
+            root.visible=true;
+            closed.visible=true;
+            opened.visible=false;
+
+            camera.fov=48;
+            camera.updateProjectionMatrix();
+
+            changePhase('approach');
         },
 
-        setPhoto(index,image){
-            photos.set(index,image);
-            textures.delete(index);
-        },
+        update(dt){
+            if(!active)return;
 
-        update(){
-            if(active && savedPosition){
-                camera.position.copy(savedPosition);
+            dt=Math.min(dt,.05);
+            elapsed+=dt;
+
+            frameCamera(dt);
+
+            if(phase==='approach'&&elapsed>1.5){
+
+                // Reuse the imported model's leather material.
+                closed.traverse(obj=>{
+                    if(!obj.isMesh||!/cover/i.test(obj.name))return;
+
+                    const m=Array.isArray(obj.material)
+                        ? obj.material[0]:obj.material;
+
+                    if(m?.map){
+                        leather.map=m.map;
+                        leather.color.set(0x8b7563);
+                        leather.needsUpdate=true;
+                    }
+                });
+
+                closed.visible=false;
+                opened.visible=true;
+                updatePageVisibility();
+                leftCover.rotation.z=Math.PI;
+
+                rustle();
+                changePhase('opening');
             }
+
+            if(phase==='opening'){
+                const t=Math.min(1,elapsed/1.3);
+
+                leftCover.rotation.z=
+                    Math.PI*(1-t*t*(3-2*t));
+
+                if(t===1)readPage();
+            }
+
+            if(phase==='turning'){
+                const t=Math.min(1,elapsed/1.1);
+
+                deform(page,t*t*(3-2*t));
+
+                if(t===1){
+                    page++;
+                    readPage();
+                }
+            }
+
+            if(phase==='closing'){
+                const t=Math.min(1,elapsed/1.4);
+
+                leftCover.rotation.z=Math.PI*t;
+
+                if(t===1){
+                    opened.visible=false;
+                    closed.visible=true;
+                    thoughtIndex=0;
+                    changePhase('silence');
+                }
+            }
+
+            if(phase==='silence'&&elapsed>4){
+                subtitle.textContent=postJournalThoughts[0];
+                changePhase('thoughts');
+            }
+
+            if(phase==='thoughts'&&elapsed>4.5){
+                thoughtIndex++;
+
+                if(thoughtIndex>=postJournalThoughts.length){
+                    subtitle.textContent='';
+                    changePhase('end');
+                }else{
+                    subtitle.textContent=
+                        postJournalThoughts[thoughtIndex];
+
+                    elapsed=0;
+                }
+            }
+
+            if(phase==='end'&&elapsed>2)finish();
         },
 
+        setPhoto(){},
         get active(){return active;},
         get completed(){return completed;}
     };
