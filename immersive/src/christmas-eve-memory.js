@@ -2680,5 +2680,40 @@ export function createChristmasEveMemory({
         }
     }
 
-    return {begin,update,get active(){return active;}};
+    function release(){
+        active=false;
+        stage='released';
+
+        overlay.style.display='none';
+        subtitle.style.display='none';
+
+        aftermathMusic.pause();
+        montageFireAudio.pause();
+
+        if(tara)tara.visible=false;
+        if(aftermathStain)aftermathStain.visible=false;
+        if(historicalNotebook)historicalNotebook.visible=false;
+
+        outdoorStorage.visible=false;
+        fruit.visible=false;
+        handRig.visible=false;
+
+        if(originalKnife)originalKnife.visible=true;
+
+        avani.body.visible=false;
+
+        scene.traverse(obj=>{
+            if(/^Parked car [0-9]+$/.test(obj.name)){
+                obj.visible=true;
+            }
+        });
+
+        player.setGhostMode(false);
+        camera.layers.disable(1);
+    }
+
+    return {
+        begin,update,release,
+        get active(){return active;}
+    };
 }

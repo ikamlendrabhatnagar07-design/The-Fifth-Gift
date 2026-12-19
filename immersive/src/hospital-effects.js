@@ -1,24 +1,53 @@
-﻿export function createHospitalEffects(context) {
+﻿export function createHospitalEffects(context){
 
-    const hospital = new Audio(
-        new URL(
-            '../../web/assets/audio/sfx/hospital-awakening.mp3',
-            import.meta.url
-        ).href
-    );
+    let source=null;
 
-    hospital.preload = 'auto';
-    hospital.loop = false;
-    hospital.volume = 1;
+    const gain=context.createGain();
+    gain.gain.value=1;
+    gain.connect(context.destination);
 
     return {
         async start(){
-            hospital.currentTime = 0;
-            await hospital.play();
-            console.log('Hospital soundtrack playing');
+
+            if(context.state!=='running'){
+                await context.resume();
+            }
+
+            const url=new URL(
+                '../../web/assets/audio/sfx/hospital-awakening.mp3',
+                import.meta.url
+            ).href;
+
+            const response=await fetch(url);
+
+            if(!response.ok){
+                throw new Error('Hospital soundtrack failed to load');
+            }
+
+            const buffer=await context.decodeAudioData(
+                await response.arrayBuffer()
+            );
+
+            source=context.createBufferSource();
+            source.buffer=buffer;
+            source.connect(gain);
+
+            const now=context.currentTime;
+
+            gain.gain.setValueAtTime(1,now);
+            gain.gain.setValueAtTime(1,now+20.6);
+            gain.gain.linearRampToValueAtTime(0,now+21.4);
+
+            source.start(now);
+            source.stop(now+21.4);
+
+            console.log('[Hospital Audio] Original MP3 restored');
+            console.log('[Hospital Audio] Context:',context.state);
+            console.log('[Hospital Audio] Duration:',buffer.duration);
         },
+
         stop(){
-            hospital.pause();
+            try{source?.stop();}catch{}
         }
     };
 }

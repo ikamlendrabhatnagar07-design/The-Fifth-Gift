@@ -1,3 +1,4 @@
+import {createHospitalSequence} from './hospital-sequence.js';
 import {createChristmasEveMemory} from './christmas-eve-memory.js';
 import {createAffairMemory} from './affair-memory.js';
 import { createPastChristmas } from './past-christmas.js';
@@ -424,7 +425,117 @@ const christmasEveMemory=createChristmasEveMemory({
     scene,camera,player,cast,avani,objective,crosshair,exterior
 });
 
-function beginChristmasEve(){sound.muteChristmas(true);
+let hospitalSequence=null;
+    let hospitalFinished=false;
+    let hospitalLoading=false;
+
+    function finishHospital(){
+        hospitalLoading=false;
+        hospitalFinished=true;
+
+        player.placeUpstairs(-2.65,-4.55);
+        player.resetMovement();
+
+        camera.layers.set(0);
+        camera.fov=65;
+        camera.lookAt(-1.65,5.35,-7);
+        camera.updateProjectionMatrix();
+
+        renderer.domElement.style.filter='none';
+        renderer.shadowMap.enabled=true;
+        renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+        player.controls.enabled=true;
+        player.controls.pointerSpeed=1;
+        player.setDistress(0);
+
+        sound.setDistress(0);
+        sound.setCabinLevel(1);
+        sound.setAtticMode(false);
+
+        objective.hidden=true;
+        crosshair.hidden=!player.controls.isLocked;
+
+        menu.hidden=player.controls.isLocked;
+        start.textContent='RESUME GAME';
+    }
+
+    function beginHospital(){
+        if(hospitalSequence || hospitalFinished)return;
+
+        hospitalLoading=true;
+
+        player.resetMovement();
+        player.controls.enabled=false;
+        player.controls.pointerSpeed=0;
+
+        objective.hidden=true;
+        crosshair.hidden=true;
+        menu.hidden=true;
+
+        opening.pause();
+        sound.muteChristmas(true);
+        sound.pauseScore(true);
+        sound.setMemoryMix(0);
+        sound.setCabinLevel(0);
+
+        const transition=document.createElement('div');
+        transition.style.cssText=
+            'position:fixed;inset:0;background:black;z-index:900;pointer-events:none';
+        document.body.appendChild(transition);
+
+        christmasEveMemory.release();
+
+        player.placeUpstairs(-2.65,-4.55);
+        attic.hide();
+
+        camera.layers.set(0);
+        renderer.shadowMap.enabled=false;
+        renderer.setPixelRatio(1);
+        renderer.domElement.style.filter='none';
+
+        hospitalSequence=createHospitalSequence({
+            renderer,
+            camera,
+            bedroom:scene,
+            onComplete:finishHospital
+        });
+
+        hospitalSequence.begin().then(()=>{
+            hospitalLoading=false;
+            transition.remove();
+        }).catch(error=>{
+            console.error('Hospital loading failed:',error);
+            transition.textContent='Hospital assets failed to load. Check the console.';
+            transition.style.color='white';
+        });
+    }
+
+    window.addEventListener(
+        'historical-memory-complete',
+        beginHospital
+    );
+
+    const hospitalTest=import.meta.env.DEV &&
+        new URLSearchParams(location.search).has('hospitalTest');
+
+    if(hospitalTest){
+        start.textContent='PREVIEW HOSPITAL TRANSITION';
+
+        start.addEventListener('click',event=>{
+            event.stopImmediatePropagation();
+
+            if(hospitalFinished){
+                player.controls.lock();
+                return;
+            }
+
+            player.controls.lock();
+            beginHospital();
+        },true);
+    }
+
+    function beginChristmasEve(){sound.muteChristmas(true);
     affairMemory.release();
     pastChristmas.release();
     opening.pause();
@@ -799,6 +910,12 @@ window.addEventListener('keydown',e=>{
 });
 
 start.addEventListener('click', () => {
+        if(hospitalFinished){
+            player.controls.lock();
+            return;
+        }
+
+        if(hospitalLoading || hospitalSequence?.active)return;
 
     if(explorePreview){
         if(!exploreStarted){
@@ -1309,6 +1426,29 @@ renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+
+    if(hospitalLoading)return;
+
+    if(hospitalSequence?.active){
+        hospitalSequence.update(now);
+        return;
+    }
+
+    if(hospitalFinished){
+        if(player.controls.isLocked){
+            player.update(dt);
+        }
+
+        rooms.update(dt);
+        upstairs.update(dt);
+        exterior.update(dt);
+        details.update(dt,now);
+        windows.update(dt,now);
+        drapes.update(now);
+
+        renderer.render(scene,camera);
+        return;
+    }
 
     if(christmasEveMemory.active){
 

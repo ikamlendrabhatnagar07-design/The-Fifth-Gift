@@ -74,9 +74,9 @@ filter.frequency.exponentialRampToValueAtTime(220,now+21.4);
                 14000,now+6
             );
 
-            voice('Isha',now+10);
+            
             voice('Dev',now+11.4);
-            voice('Kabir',now+12.8);
+            
             voice('Avani-Dev',now+14.6);
             voice('Avani-Kabir',now+16);
             voice('Avani-Isha',now+17.4);
@@ -84,6 +84,7 @@ filter.frequency.exponentialRampToValueAtTime(220,now+21.4);
         }
     };
 }
+
 
 
 
