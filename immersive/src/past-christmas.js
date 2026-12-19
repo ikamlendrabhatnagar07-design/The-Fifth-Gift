@@ -545,6 +545,21 @@ export function createPastChristmas({
 
     return {
         begin,update,
+        release(){
+            active=false;
+            group.visible=false;
+            fade.style.opacity=0;
+            fade.style.display='none';
+            subtitle.style.display='none';
+            memoryMood.style.display='none';
+            music.pause();
+            player.setGhostMode(false);
+            player.controls.enabled=true;
+            player.controls.pointerSpeed=1;
+            player.resetMovement();
+            const canvas=document.querySelector('canvas');
+            if(canvas) canvas.style.filter='';
+        },
         get active(){return active;},
         get stage(){return stage;}
     };

@@ -876,6 +876,15 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     const bedroomCollider = solid(bedroomDoor);
 
     let bedroomTarget = 0;
+
+    bedroomDoor.userData.setScriptedAngle = angle => {
+        bedroomTarget = angle;
+        bedroomDoor.rotation.y = angle;
+        bedroomDoor.updateWorldMatrix(true,true);
+        bedroomCollider.setFromObject(bedroomDoor);
+    };
+
+
     const bedroomRay = new THREE.Raycaster();
     const bedroomCenter = new THREE.Vector2(0, 0);
 

@@ -1148,5 +1148,12 @@ export function createAffairMemory(renderer){
         renderer.render(world,camera);
     }
 
-    return {begin,render,skip:finish,get active(){return active;}};
+    function release(){
+        active=false;
+        music.pause();
+        for(const el of layers) el.style.display='none';
+        hotelUI.style.display='none';
+    }
+
+    return {begin,render,release,skip:finish,get active(){return active;}};
 }

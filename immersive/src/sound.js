@@ -14,6 +14,16 @@ export function createSound(camera,scene) {
 
     const loader=new THREE.AudioLoader();
     const music=new THREE.Audio(listener);
+
+    let christmasMuted=false;
+    const originalMusicVolume=music.setVolume.bind(music);
+
+    music.setVolume=function(value){
+        return originalMusicVolume(
+            christmasMuted?0:value
+        );
+    };
+
     const fire=new THREE.PositionalAudio(listener);
     const wind=new THREE.PositionalAudio(listener);
 
@@ -338,6 +348,12 @@ export function createSound(camera,scene) {
         atticScare,
         avaniGasp,
         diaryImpact,
+
+
+        muteChristmas(value=true){
+            christmasMuted=value;
+            music.setVolume(value?0:.04);
+        },
 
         pauseScore(value) {
             paused=value;

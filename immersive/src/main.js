@@ -1,3 +1,4 @@
+import {createChristmasEveMemory} from './christmas-eve-memory.js';
 import {createAffairMemory} from './affair-memory.js';
 import { createPastChristmas } from './past-christmas.js';
 import { installAWSHints } from './aws-hints.js';
@@ -419,6 +420,33 @@ const pastChristmas=createPastChristmas({
     scene,camera,player,cast,avani,objective,crosshair
 });
 
+const christmasEveMemory=createChristmasEveMemory({
+    scene,camera,player,cast,avani,objective,crosshair,exterior
+});
+
+function beginChristmasEve(){sound.muteChristmas(true);
+    affairMemory.release();
+    pastChristmas.release();
+    opening.pause();
+    christmasEveMemory.begin();
+}
+
+window.addEventListener(
+    'affair-memory-complete',beginChristmasEve
+);
+
+if(import.meta.env.DEV &&
+    new URLSearchParams(location.search).has('christmas2025')){
+    start.textContent='PREVIEW CHRISTMAS 2025';
+    start.addEventListener('click',event=>{
+        event.stopImmediatePropagation();
+        menu.hidden=true;
+        player.controls.lock();
+        sound.start();
+        beginChristmasEve();
+    },true);
+}
+
 const pastChristmasPreview=import.meta.env.DEV &&
     new URLSearchParams(location.search).has('pastChristmas');
 
@@ -567,6 +595,136 @@ if(atticPreview){
 }
 
 window.addEventListener('keydown',event=>{
+
+    if(christmasEveMemory.active){
+
+        if(player.inAttic && event.code==='KeyE' &&
+            !event.repeat && player.controls.isLocked){
+
+            const trunks=attic.root.children.filter(
+                o=>o.name==='historical-storage-trunk'
+            );
+
+            const ray=new THREE.Raycaster();
+            ray.setFromCamera({x:0,y:0},camera);
+
+            const hits=ray.intersectObjects(trunks,true);
+
+            if(hits.length && hits[0].distance<2.5){
+                let trunk=hits[0].object;
+
+                while(trunk && !trunk.userData.lid)
+                    trunk=trunk.parent;
+
+                if(trunk){
+                    trunk.userData.opened=true;
+
+                    if(!trunk.userData.memoryPlayed){
+                        trunk.userData.memoryPlayed=true;
+
+                        const inspection=document.createElement('div');
+
+                        inspection.style.cssText=`
+                            position:fixed;
+                            bottom:22%;
+                            left:50%;
+                            transform:translateX(-50%);
+                            background:rgba(12,10,8,.85);
+                            border:1px solid #82715b;
+                            padding:14px 28px;
+                            color:#eee3d3;
+                            font:18px Georgia;
+                            text-align:center;
+                            white-space:pre-line;
+                            pointer-events:none;
+                            z-index:9998;
+                        `;
+
+                        inspection.textContent=
+                            'Hand saw\nGarbage-bag rolls';
+
+                        document.body.appendChild(inspection);
+
+                        setTimeout(()=>{
+                            inspection.remove();
+                        },4800);
+
+
+                        setTimeout(()=>{
+                            const fade=document.createElement('div');
+
+                            fade.style.cssText=`
+                                position:fixed;
+                                inset:0;
+                                background:black;
+                                color:#d6d0c8;
+                                display:flex;
+                                align-items:center;
+                                justify-content:center;
+                                text-align:center;
+                                font:22px Georgia;
+                                z-index:9999;
+                                opacity:0;
+                                transition:opacity 1.8s;
+                                pointer-events:none;
+                            `;
+
+                            fade.textContent=
+                                'Clean up the mess. Incinerate.';
+
+                            document.body.appendChild(fade);
+
+                            player.resetMovement();
+                            player.pointerSpeed=0;
+
+                            requestAnimationFrame(()=>{
+                                requestAnimationFrame(()=>{
+                                    fade.style.opacity=1;
+                                });
+                            });
+
+                            setTimeout(()=>{
+                                fade.style.opacity=0;
+
+                                setTimeout(()=>{
+                                    fade.remove();
+                                    window.dispatchEvent(
+                                        new Event('historical-diary-cinematic')
+                                    );
+                                },1800);
+                            },6500);
+
+                        },3000);
+                    }
+
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    return;
+                }
+            }
+        }
+
+
+        if(event.repeat ||
+            !player.controls.isLocked)return;
+
+        let handled=false;
+
+        if(event.code==='KeyE' && !objective.hidden)
+            handled=atticHatch.interact();
+
+        if(event.code==='KeyF')
+            handled=atticHatch.close();
+
+        if(handled){
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+
+        return;
+    }
+
+
 
     if(event.repeat ||
         !atticUnlocked ||
@@ -1151,6 +1309,100 @@ renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+
+    if(christmasEveMemory.active){
+
+        atticHatch.update(dt);
+
+        if(player.inAttic){
+            if(!attic.root.visible)attic.show();
+
+            attic.root.visible=true;
+            attic.root.updateMatrixWorld(true);
+            renderer.shadowMap.enabled=false;
+
+            attic.update(dt);
+        }else if(!atticHatch.climbing){
+            if(attic.root.visible)attic.hide();
+            renderer.shadowMap.enabled=true;
+        }
+
+        cast.tickKabirScript(dt);
+        details.update(dt,now);
+        windows.update(dt,now);
+        drapes.update(now);
+
+        if(!atticHatch.climbing)
+            christmasEveMemory.update(dt);
+
+        const historicalBurnedDiary=
+            attic.root.getObjectByName(
+                'avani-burned-diary'
+            );
+
+        if(historicalBurnedDiary){
+            historicalBurnedDiary.visible=false;
+        }
+
+
+
+        // Synchronize room visibility after cinematic cuts.
+        if(player.inAttic){
+            if(!attic.root.visible)attic.show();
+            attic.root.updateMatrixWorld(true);
+            renderer.shadowMap.enabled=false;
+        }else if(!atticHatch.climbing){
+            if(attic.root.visible)attic.hide();
+            renderer.shadowMap.enabled=true;
+        }
+
+
+
+        const historicalHatchPrompt=atticHatch.prompt();
+
+        if(historicalHatchPrompt &&
+            !objective.hidden){
+
+            objective.textContent=historicalHatchPrompt;
+        }
+
+
+        if(player.inAttic){
+            const trunks=attic.root.children.filter(
+                o=>o.name==='historical-storage-trunk'
+            );
+
+            const ray=new THREE.Raycaster();
+            ray.setFromCamera({x:0,y:0},camera);
+            const hits=ray.intersectObjects(trunks,true);
+
+            for(const trunk of trunks){
+                if(trunk.userData.opened){
+                    const lid=trunk.userData.lid;
+                    lid.rotation.x=THREE.MathUtils.lerp(
+                        lid.rotation.x,-1.85,
+                        Math.min(1,dt*3)
+                    );
+                }
+            }
+
+            if(hits.length && hits[0].distance<2.5){
+                let trunk=hits[0].object;
+                while(trunk && !trunk.userData.lid)
+                    trunk=trunk.parent;
+
+                if(trunk){
+                    objective.textContent=trunk.userData.opened
+                        ? 'Inspect the storage box'
+                        : 'Press E to open storage box';
+                }
+            }
+        }
+
+        exterior.update(dt);
+        renderer.render(scene,camera);
+        return;
+    }
 
     if(affairMemory.active){
         affairMemory.render(dt);

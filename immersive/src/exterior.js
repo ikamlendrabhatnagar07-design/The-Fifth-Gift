@@ -414,7 +414,12 @@ export function buildExterior(scene,renderer,camera,getControls){
 
     // Cool high fill outdoors, with no extra shadow map passes.
     const exteriorMoon=new THREE.PointLight(0xb8d7fc,75,28,2);exteriorMoon.position.set(0,10,14);root.add(exteriorMoon);
-    return {colliders,update,isOpen:()=>open,setDoorForCapture(value){
+    return {colliders,update,isOpen:()=>open,
+    openDoor(){
+        open=true;
+        target=-Math.PI/2;
+    },
+    setDoorForCapture(value){
         open=value;target=value?-Math.PI/2:0;door.rotation.y=target;door.updateWorldMatrix(true,true);doorCollider.setFromObject(door);
     }};
 }

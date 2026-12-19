@@ -376,46 +376,144 @@ export function buildAttic(scene,renderer) {
         metalness:.55
     });
 
+
     function storageTrunk(x,z,w,d,h){
 
         const body=x<0?walnut:oak;
-        const trim=body;
         const fittings=x<0?antiqueBrass:agedIron;
 
+        const trunk=new THREE.Group();
+        trunk.name='historical-storage-trunk';
+        trunk.position.set(x,0,z);
+        root.add(trunk);
 
-        box(w,h,d,x,h/2,z,body);
+        function part(parent,w,h,d,x,y,z,mat){
+            const mesh=new THREE.Mesh(
+                new THREE.BoxGeometry(w,h,d),mat
+            );
+            mesh.position.set(x,y,z);
+            mesh.castShadow=true;
+            mesh.receiveShadow=true;
+            parent.add(mesh);
+            return mesh;
+        }
 
-        box(w+.035,.075,d+.035,
-            x,h+.025,z,trim);
+        const t=.035;
+
+        // Hollow wooden container.
+        part(trunk,w,t,d,0,t/2,0,body);
+
+        for(const side of [-1,1]){
+            part(trunk,t,h,d,
+                side*(w-t)/2,h/2,0,body);
+
+            part(trunk,w,h,t,
+                0,h/2,side*(d-t)/2,body);
+        }
+
+        // Hinged wooden lid.
+        const lid=new THREE.Group();
+        lid.position.set(0,h,-d/2);
+        trunk.add(lid);
+
+        part(lid,w+.035,.075,d+.035,
+            0,.025,d/2,body);
 
         for(let i=0;i<4;i++){
-            box(w-.04,.025,d/4-.012,
-                x,h+.075,z-d*.375+i*d/4,
-                body);
+            part(lid,w-.04,.025,d/4-.012,
+                0,.075,d/8+i*d/4,body);
         }
 
-        for(const sx of [-1,1]){
+        for(const side of [-1,1]){
+            part(lid,.065,.025,d+.05,
+                side*w*.32,.095,d/2,fittings);
+
             for(const sz of [-1,1]){
-                box(.045,h,.045,
-                    x+sx*(w/2-.02),h/2,
-                    z+sz*(d/2-.02),fittings);
+                part(trunk,.045,h,.045,
+                    side*(w/2-.02),h/2,
+                    sz*(d/2-.02),fittings);
             }
-
-            box(.065,.025,d+.05,
-                x+sx*w*.32,h+.095,z,fittings);
-
-            box(.065,h,.025,
-                x+sx*w*.32,h/2,
-                z+d/2+.015,fittings);
-
-            box(.095,.085,.035,
-                x+sx*w*.25,h-.08,
-                z+d/2+.035,fittings);
         }
+
+
+        // Static background props.
+        const steel=new THREE.MeshStandardMaterial({
+            color:0x9b9da0,
+            metalness:.75,
+            roughness:.38
+        });
+
+        const handle=new THREE.MeshStandardMaterial({
+            color:0x79502d,roughness:.85
+        });
+
+        const plastic=new THREE.MeshStandardMaterial({
+            color:0x191b20,roughness:.42
+        });
+
+
+        const bladeShape=new THREE.Shape();
+        bladeShape.moveTo(-.17,-.065);
+        bladeShape.lineTo(.20,-.028);
+        bladeShape.lineTo(.20,.025);
+        bladeShape.lineTo(-.17,.065);
+        bladeShape.closePath();
+
+        const blade=new THREE.Mesh(
+            new THREE.ShapeGeometry(bladeShape),
+            new THREE.MeshStandardMaterial({
+                color:0xb5b8bc,
+                metalness:.65,
+                roughness:.4,
+                side:THREE.DoubleSide
+            })
+        );
+
+        blade.rotation.x=-Math.PI/2;
+        blade.position.set(.015,h*.72,-.12);
+        trunk.add(blade);
+
+        const grip=new THREE.Mesh(
+            new THREE.TorusGeometry(.055,.021,12,32),
+            handle
+        );
+
+        grip.rotation.x=-Math.PI/2;
+        grip.scale.set(.85,1.2,1);
+        grip.position.set(-.205,h*.72,-.12);
+        trunk.add(grip);
+
+        for(let i=0;i<2;i++){
+            const roll=new THREE.Mesh(
+                new THREE.CylinderGeometry(
+                    .052,.052,.23,32
+                ),plastic
+            );
+
+            roll.rotation.z=Math.PI/2;
+            roll.position.set(.04,h*.72,.035+i*.12);
+            trunk.add(roll);
+
+            const core=new THREE.Mesh(
+                new THREE.CylinderGeometry(
+                    .019,.019,.235,24
+                ),
+                new THREE.MeshStandardMaterial({
+                    color:0x967954,
+                    roughness:1
+                })
+            );
+
+            core.rotation.z=Math.PI/2;
+            core.position.copy(roll.position);
+            trunk.add(core);
+        }
+
+        trunk.userData.lid=lid;
+        trunk.userData.opened=false;
 
         solid(w,h+.1,d,x,h/2,z);
     }
-
 
     const propMat=(color,roughness=1,metalness=0)=>
         new THREE.MeshStandardMaterial({
