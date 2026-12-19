@@ -45,6 +45,7 @@ export function createBedroomAwakening(camera) {
     }
 
     return {
+        dispose(){eyelids.remove();},
         update(t){
             eyelids.style.display='block';
 

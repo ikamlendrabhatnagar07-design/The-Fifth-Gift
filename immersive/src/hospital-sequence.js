@@ -1,4 +1,4 @@
-﻿import {
+import {
     startHospitalSound,
     preloadHospitalSound
 } from './hospital-sound-stage5.js';
@@ -137,7 +137,29 @@ wind.volume=.12;
 
 let audio;
 let hospitalSound=null;
+
 let started=false;
+let state='idle';
+
+const states=[
+    'eyes_open',
+    'hospital_dialogue',
+    'eyes_close',
+    'blackout',
+    'bedroom',
+    'done'
+];
+
+function advanceState(next){
+    if(state===next)return;
+
+    if(states.indexOf(next)!==states.indexOf(state)+1)
+        throw new Error('Invalid hospital transition: '+state+' -> '+next);
+
+    state=next;
+    console.log('[Hospital] State:',state);
+}
+
 let startTime=0;
 let last=0;
 let lastBeep=-1;
@@ -189,25 +211,56 @@ function speak(name){
     speechSynthesis.speak(u);
 }
 
-const ready = Promise.all([preloadHospitalSound(),...models.map(loadActor)]);
+let assetsReady=false;
+let disposed=false;
+
+const ready=Promise.allSettled([
+    preloadHospitalSound(),
+    ...models.map(async data=>{
+        try{
+            await loadActor(data);
+            console.log('[Hospital] Loaded actor:',data.name);
+        }catch(error){
+            console.warn('[Hospital] Actor failed:',data.name,error);
+        }
+    })
+]).then(results=>{
+    for(const result of results){
+        if(result.status==='rejected'){
+            console.warn('[Hospital] Asset failed:',result.reason);
+        }
+    }
+
+    assetsReady=true;
+    console.log('[Hospital] Asset preparation complete');
+});
 
     overlay.style.display='none';
     vignette.style.display='none';
     subtitle.style.display='none';
 
     async function begin(){
-        if(started)return;
+        if(started || disposed)return;
 
         overlay.style.display='block';
         overlay.style.background='black';
         overlay.style.opacity=1;
 
-        started=true; await ready;
+        started=true;
+
+if(!assetsReady){
+    console.warn('[Hospital] Waiting for remaining assets');
+}
+
+await ready;
+
+console.log('[Hospital] Cinematic starting');
 
         vignette.style.display='block';
         subtitle.style.display='block';
     // HOSPITAL_AUDIO_SYNC_V1
         hospitalSound=await startHospitalSound();
+         advanceState('eyes_open');
         startTime=performance.now();
         last=startTime;
 };
@@ -224,7 +277,22 @@ function frame(now){
     if(!started || !startTime)return;
 
     const t=hospitalSound ? hospitalSound.elapsed() : (now-startTime)/1000;
-    if(t<0)return;
+    
+if(t<0)return;
+
+const boundaries=[
+    [6,'hospital_dialogue'],
+    [20.6,'eyes_close'],
+    [21.4,'blackout'],
+    [23,'bedroom']
+];
+
+for(const [at,next] of boundaries){
+    if(t>=at && states.indexOf(next)>states.indexOf(state)){
+        advanceState(next);
+    }
+}
+
     const dt=Math.max(0,Math.min((now-last)/1000,.05));
     last=now;
 
@@ -391,7 +459,9 @@ if(!closingFX)closingFX=createHospitalClosingFX(renderer);
 }
 
 
-if(!awakeningFX && t<6){
+if(t<6)overlay.style.display='block';
+
+         if(!awakeningFX && t<6){
     awakeningFX=createAwakeningFX(
         renderer,camera,overlay
     );
@@ -404,7 +474,14 @@ if(t<6){
     awakeningFX=null;
 }
 
-if(t<21.4){
+if(t>=21.4){
+            overlay.style.visibility='visible';
+            overlay.style.background='#000';
+            overlay.style.opacity=1;
+            closingFX?.update(t);
+        }
+
+        if(t<21.4){
     const restoreCamera=awakeningFX
         ?awakeningFX.beforeRender(t)
         :()=>{};
@@ -429,10 +506,29 @@ hospitalRefocus(t,renderer);
             cut=true;
 closingFX?.dispose();
 closingFX=null;
-bedroomFX=createBedroomEndingFX(bedroom,renderer);
-characterLighting.dispose();
+
+console.log('[Hospital] Initializing bedroom');
+
+overlay.style.visibility='visible';
+overlay.style.opacity=0;
+vignette.style.opacity=0;
+
+try{
+    bedroomFX=createBedroomEndingFX(bedroom,renderer);
+}catch(error){
+    console.warn('[Hospital] Optional bedroom effects failed:',error);
+    bedroomFX=null;
+}
+
+console.log('[Hospital] Bedroom initialized');
+
+try{
+        characterLighting.dispose();
+    }catch(error){
+        console.warn('[Hospital] Lighting cleanup:',error);
+    }
             window.speechSynthesis?.cancel();
-            if(audio?.state!=='closed')/* Stage 5 owns audio lifecycle */
+            /* Stage 5 owns audio lifecycle */
             /* Wind scheduled by Stage 5 */
 
             overlay.style.opacity=0;
@@ -445,7 +541,13 @@ characterLighting.dispose();
         }
 
         awakening.update(Math.min(t-23,2.7));
-bedroomFX?.update(Math.min(t-23,2.7));
+try{
+        bedroomFX?.update(Math.min(t-23,2.7));
+    }catch(error){
+        console.warn('[Hospital] Bedroom effects update:',error);
+        try{bedroomFX?.dispose();}catch{}
+        bedroomFX=null;
+    }
 if(t>=25.7){
     bedroomFX?.dispose();
     bedroomFX=null;
@@ -459,12 +561,86 @@ renderer.render(bedroom,camera);
             subtitle.remove();
             vignette.remove();
             hospitalSound?.stop(); renderer.domElement.style.filter="none";
-            onComplete?.();
+            advanceState('done');
+     console.log('[Hospital] Bedroom awakening completed');
+         try{
+        dispose();
+    }catch(error){
+        console.warn('[Hospital] Cleanup error:',error);
+    }finally{
+        onComplete?.();
+    }
         }
     }
 }
 
+function dispose(){
+
+    if(disposed)return;
+
+    disposed=true;
+    started=false;
+
+    hospitalSound?.stop();
+         awakening.dispose?.();
+
+    awakeningFX?.dispose();
+    closingFX?.dispose();
+    bedroomFX?.dispose();
+
+    if(!cut)characterLighting.dispose();
+
+    overlay.remove();
+    subtitle.remove();
+    vignette.remove();
+
+    for(const actor of actors){
+        restoreHospitalActor(actor);
+        actor.mixer.stopAllAction();
+        actor.mixer.uncacheRoot(actor.model);
+    }
+
+    const geometries=new Set();
+    const materials=new Set();
+    const textures=new Set();
+
+    scene.traverse(object=>{
+
+        if(object.geometry){
+            geometries.add(object.geometry);
+        }
+
+        const list=Array.isArray(object.material)
+            ?object.material:[object.material];
+
+        for(const material of list){
+
+            if(!material)continue;
+
+            materials.add(material);
+
+            for(const value of Object.values(material)){
+                if(value?.isTexture)textures.add(value);
+            }
+        }
+    });
+
+    for(const texture of textures)texture.dispose();
+    for(const material of materials)material.dispose();
+    for(const geometry of geometries)geometry.dispose();
+
+    scene.clear();
+    actors.length=0;
+
+    renderer.domElement.style.filter='none';
+
+    console.log('[Hospital] Cinematic disposed');
+}
+
 return {
+        dispose,
+        get assetsReady(){return assetsReady;},
+         get state(){return state;},
         begin,
         update:frame,
         get active(){return started;}

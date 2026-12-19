@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 export const HOSPITAL_AUDIO_CONFIG={
     heartbeat:true,
     monitor:true,
@@ -54,7 +55,7 @@ function log(...args){
 
 function getContext(){
     if(!context || context.state==='closed'){
-        context=new AudioContext();
+        context=THREE.AudioContext.getContext();
         loading=null;
         buffers=null;
     }
@@ -221,7 +222,7 @@ result.heartbeat=heartbeatBuffer(ctx);
                     name.toLowerCase()+'.m4a';
 
                 result[name]=await decode(
-                    ctx,voiceFiles[key],name
+                    ctx,voiceFiles[key],key
                 );
             }),
 

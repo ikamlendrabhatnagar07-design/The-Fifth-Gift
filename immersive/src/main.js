@@ -25,7 +25,7 @@ if (import.meta.env.DEV) {
         const label = document.createElement('pre');
         label.id = 'fg-runtime-error';
         label.style.cssText = 'position:fixed;top:0;left:0;z-index:99999;background:#321;color:white;padding:10px;white-space:pre-wrap;pointer-events:none';
-        label.textContent = e.message + ' â€¢ ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
+        label.textContent = e.message + ' Ã¢â‚¬Â¢ ' + (e.filename || '').split('/').pop() + ' line ' + e.lineno;
         document.body.append(label);
     });
 }
@@ -176,6 +176,11 @@ const childhood = createWalkHome({
         if(!player.controls.isLocked){
             menu.hidden=false;
             start.textContent='RESUME GAME';
+
+         objective.textContent='';
+         objective.hidden=true;
+
+         
         }
     }
 });
@@ -223,11 +228,11 @@ if (photoTest && !memoryTest && !endingsTest) {
     storyEngine.collect('scarf');
     camera.position.set(-2.10,1.7,-1.58);
     camera.lookAt(-1.5,1.36,-3.3);
-    start.textContent = 'LOADING ISHAâ€¦';
+    start.textContent = 'LOADING ISHAÃ¢â‚¬Â¦';
     start.disabled = true;
     const desc=menu.querySelector('.subtitle');
     desc.textContent = 'Isha has something for you.';
-    menu.querySelector('.controls').textContent = 'W to walk  Â·  A / D to steer  Â·  C for camera';
+    menu.querySelector('.controls').textContent = 'W to walk  Ã‚Â·  A / D to steer  Ã‚Â·  C for camera';
     const since=performance.now();
     function readyToPlay(){
         if(!cast.characters.isha && performance.now()-since<12000){
@@ -261,7 +266,7 @@ const cakeMemory=createCakeMemory({scene,camera,player,renderer,opening,sound,ca
 window.addEventListener('cafe-return',event=>{
     cafeResponses.splice(0,cafeResponses.length,...event.detail.answers);
     if(event.detail.preview){
-        menu.querySelector('.controls').textContent='CafÃ© memory complete Â· Click to replay';
+        menu.querySelector('.controls').textContent='CafÃƒÂ© memory complete Ã‚Â· Click to replay';
         player.controls.unlock();menu.hidden=false;
         return;
     }
@@ -271,8 +276,8 @@ window.addEventListener('cafe-return',event=>{
     objective.hidden=false;crosshair.hidden=false;
 });
 if(dinnerTest||cakePreview){
-    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÃ‰';
-    menu.querySelector('.controls').textContent='E to continue  Â·  1 / 2 / 3 to choose';
+    start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÃƒâ€°';
+    menu.querySelector('.controls').textContent='E to continue  Ã‚Â·  1 / 2 / 3 to choose';
 }
 if (bedsideCheck) {
     start.textContent = 'TEST MEDICATION';
@@ -428,10 +433,40 @@ const christmasEveMemory=createChristmasEveMemory({
 let hospitalSequence=null;
     let hospitalFinished=false;
     let hospitalLoading=false;
+         let controlsLocked=false;
 
-    function finishHospital(){
+         function blockHospitalInput(event){
+             if(!controlsLocked)return;
+             event.preventDefault();
+             event.stopImmediatePropagation();
+         }
+
+         for(const type of [
+             'keydown','keyup','mousedown','mouseup',
+             'mousemove','click','wheel','contextmenu'
+         ]){
+             window.addEventListener(
+                 type,blockHospitalInput,
+                 {capture:true,passive:false}
+             );
+         }
+
+
+    function endAwakeningSequence(){
+            if(hospitalFinished)return;
+
+            if(hospitalSequence?.state!=='done'){
+                console.warn('[Hospital] Premature unlock blocked');
+                return;
+            }
+
         hospitalLoading=false;
-        hospitalFinished=true;
+        
+hospitalFinished=true;
+controlsLocked=false;
+
+console.log('[Hospital] controlsLocked = false');
+
 
         player.placeUpstairs(-2.65,-4.55);
         player.resetMovement();
@@ -460,10 +495,27 @@ let hospitalSequence=null;
         start.textContent='RESUME GAME';
     }
 
+    try {
+        hospitalSequence=createHospitalSequence({
+            renderer,
+            camera,
+            bedroom:scene,
+            onComplete:endAwakeningSequence
+        });
+
+        console.log('[Hospital] Background preload started');
+
+    } catch(error) {
+        console.error('[Hospital] Preparation failed:',error);
+    }
+
     function beginHospital(){
-        if(hospitalSequence || hospitalFinished)return;
+        if(hospitalLoading || hospitalSequence?.active || hospitalFinished)return;
 
         hospitalLoading=true;
+         controlsLocked=true;
+         document.body.dataset.hospitalSequence='true';
+         console.log('[Hospital] controlsLocked = true');
 
         player.resetMovement();
         player.controls.enabled=false;
@@ -494,19 +546,25 @@ let hospitalSequence=null;
         renderer.setPixelRatio(1);
         renderer.domElement.style.filter='none';
 
-        hospitalSequence=createHospitalSequence({
-            renderer,
-            camera,
-            bedroom:scene,
-            onComplete:finishHospital
-        });
+        
 
-        hospitalSequence.begin().then(()=>{
+        if(!hospitalSequence){
+    console.error('[Hospital] Sequence unavailable');
+    transition.remove();
+    
+console.error('[Hospital] Sequence aborted. Reload required.');
+
+    return;
+}
+
+hospitalSequence.begin().then(()=>{
             hospitalLoading=false;
             transition.remove();
         }).catch(error=>{
             console.error('Hospital loading failed:',error);
-            transition.textContent='Hospital assets failed to load. Check the console.';
+            transition.remove(); hospitalSequence?.dispose?.(); 
+console.error('[Hospital] Sequence aborted. Reload required.');
+
             transition.style.color='white';
         });
     }
@@ -1135,7 +1193,7 @@ start.addEventListener('click', () => {
         childhood.begin();
         if (document.body.requestPointerLock) player.controls.lock();
         menu.querySelector('.subtitle').textContent = 'Some memories are better left unopened.';
-        menu.querySelector('.controls').textContent = 'WASD Â· Mouse Â· E to interact Â· ESC to pause';
+        menu.querySelector('.controls').textContent = 'WASD Ã‚Â· Mouse Ã‚Â· E to interact Ã‚Â· ESC to pause';
         return;
     }
     if (!photoTest && !endingsTest && !memoryTest && !opening.played) {
@@ -1159,6 +1217,13 @@ start.addEventListener('click', () => {
 });
 
 player.controls.addEventListener('lock', () => {
+            if(controlsLocked || hospitalFinished){
+                menu.hidden=true;
+                objective.hidden=true;
+                crosshair.hidden=controlsLocked;
+                return;
+            }
+
     if(cakeMemory.active||loadingDinner||celebration.seated){
         menu.hidden=true;objective.hidden=crosshair.hidden=true;return;
     }
@@ -1177,7 +1242,7 @@ player.controls.addEventListener('unlock', () => {
     menu.hidden = false;
     crosshair.hidden = true;
     objective.hidden = true;
-    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÃ‰':'RESUME GAME';
+    start.textContent = cakePreview&&!cakeMemory.active?'REPLAY CAFÃƒâ€°':'RESUME GAME';
 });
 
 window.addEventListener('resize', () => {
@@ -1427,7 +1492,22 @@ renderer.setAnimationLoop((now) => {
     const dt = Math.min(elapsed, .05);
     previous = now;
 
-    if(hospitalLoading)return;
+    if(controlsLocked){
+            player.controls.enabled=false;
+            player.controls.pointerSpeed=0;
+            player.resetMovement();
+
+            objective.hidden=true;
+            crosshair.hidden=true;
+            menu.hidden=true;
+
+            if(!hospitalLoading && hospitalSequence?.active){
+                hospitalSequence.update(now);
+            }
+            return;
+        }
+
+        if(hospitalLoading)return;
 
     if(hospitalSequence?.active){
         hospitalSequence.update(now);

@@ -187,7 +187,8 @@ export function createDialogue(camera, player, cast, story) {
             return;
         }
 
-        if(story.stage !== 'arrival') return;
+        if(document.body.dataset.hospitalSequence==='true')return;
+         if(story.stage !== 'arrival') return;
 
         if(active) {
             if(!groupActive) next();
