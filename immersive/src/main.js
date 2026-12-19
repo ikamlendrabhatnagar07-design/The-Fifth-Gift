@@ -1,3 +1,4 @@
+import { installAWSHints } from './aws-hints.js';
 import { createOriginMemory } from './origin-memory.js';
 import { createAvaniBreakdown } from './avani-breakdown.js';
 import { createDevConfrontation } from './dev-confrontation.js';
@@ -1492,4 +1493,35 @@ window.addEventListener('panic-return-start',()=>{
 window.addEventListener(
     'dev-open-front-door',
     ()=>exterior.setDoorForCapture(true)
+);
+
+
+installAWSHints(storyEngine, () =>
+    player.controls.isLocked &&
+    player.controls.enabled !== false &&
+    !objective.hidden &&
+    !crosshair.hidden &&
+    !opening.active &&
+    !dialogue.active &&
+    !giftInteraction.active &&
+    !journal.active &&
+    !childhood.active &&
+    !cakeMemory.active &&
+    !celebration.seated &&
+    !loadingDinner &&
+    !medicationDistress.active &&
+    !medicationInteraction.active &&
+    !postMedication.active &&
+    !washroomEncounter.active &&
+    !atticKabir.active &&
+    !atticInvestigation.active &&
+    !burnedJournalReader.active &&
+    !postDiaryCinematic.active &&
+    !kabirMemory.active &&
+    !originMemory.active &&
+    !panicEscape.active &&
+    !investigation.active &&
+    !fracturedMemory.active &&
+    !finalMemory.active &&
+    !epilogue.active
 );
