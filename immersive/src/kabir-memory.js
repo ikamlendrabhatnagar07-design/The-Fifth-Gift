@@ -164,21 +164,23 @@ export function createKabirMemory(renderer, camera){
 
                 if(mesh.name!=='high-poly') return;
 
-                const original=mesh.material;
-
+                
                 mesh.visible=true;
+                mesh.frustumCulled=false;
 
-                mesh.material=new THREE.MeshBasicMaterial({
-                    map:original.map,
-                    color:0xffffff,
-                    transparent:false,
-                    opacity:1,
-                    alphaTest:0,
-                    side:THREE.DoubleSide,
-                    depthWrite:true,
-                    depthTest:true,
-                    toneMapped:false
-                });
+                const repairEyeMaterial = original => {
+                    const mat=original.clone();
+                    mat.needsUpdate=true;
+                    return mat;
+                };
+
+                mesh.material=Array.isArray(mesh.material)
+                    ? mesh.material.map(repairEyeMaterial)
+                    : repairEyeMaterial(mesh.material);
+
+                const original=Array.isArray(mesh.material)
+                    ? mesh.material[0]
+                    : mesh.material;
 
                 mesh.material.needsUpdate=true;
 

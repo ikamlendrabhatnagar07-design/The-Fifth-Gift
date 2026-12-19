@@ -1125,7 +1125,7 @@ renderer.setAnimationLoop((now) => {
     if(player.inAttic){
         if(!attic.root.visible)attic.show();
     }else if(!atticHatch.climbing){
-        if(attic.root.visible)attic.hide();
+        attic.hide();
     }
 
     opening.setAtticMuted(player.inAttic);
