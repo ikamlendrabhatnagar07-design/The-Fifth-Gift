@@ -519,6 +519,413 @@ export function createAffairMemory(renderer){
 
     const TOTAL=shots[shots.length-1].end+HOLD;
 
+
+    /* ---------- HOTEL MEMORY ---------- */
+
+    const HX=36;
+    const hotel=room(HX,0x81766b);
+
+    function soft(w,h,d,x,y,z,color){
+        const m=new T.Mesh(
+            new RoundedBoxGeometry(w,h,d,5,Math.min(w,h,d)*.4),
+            new T.MeshStandardMaterial({
+                color,roughness:1,map:tex('fabric',3,3)
+            })
+        );
+        m.position.set(x,y,z);
+        m.castShadow=true;
+        m.receiveShadow=true;
+        hotel.add(m);
+        return m;
+    }
+
+    // Hotel bed and upholstered headboard.
+    box(2.35,.40,2.4,0,.23,-.95,0x493c32,hotel,{map:'wood'});
+    soft(2.35,.22,2.4,0,.53,-.95,0xf1e9df);
+    soft(2.5,1.15,.17,0,1.05,-2.2,0x615044);
+
+    for(const x of [-.6,.6]){
+        soft(.82,.12,.48,x,.69,-1.8,0xf7f1e9);
+    }
+
+    soft(2.38,.15,1.55,0,.73,-.15,0xe8e0d7);
+
+    // Low duvet covering Dev from chest to feet.
+    const sleepDuvet=soft(1.20,.32,1.35,.55,1.06,-.05,0xe8e0d7);
+
+    // Folded upper edge.
+    const sleepFold=soft(1.12,.075,.15,.55,1.065,-.46,0xf1e9df);
+
+    soft(2.4,.055,.45,0,.84,.38,0x796658);
+
+    // Matching bedside tables and lamps.
+    for(const x of [-1.65,1.65]){
+        box(.65,.65,.6,x,.325,-1.65,0x544336,hotel,{map:'wood'});
+        box(.60,.20,.025,x,.45,-1.34,0x705b48,hotel);
+        box(.16,.025,.025,x,.45,-1.31,0xb4a078,hotel);
+        box(.045,.42,.045,x,.88,-1.65,0x82715a,hotel);
+
+        const shade=new T.Mesh(
+            new T.CylinderGeometry(.16,.23,.27,24),
+            new T.MeshStandardMaterial({
+                color:0xe8d4b0,emissive:0xe8b16c,
+                emissiveIntensity:1.2
+            })
+        );
+        shade.position.set(x,1.18,-1.65);
+        hotel.add(shade);
+
+        const light=new T.PointLight(0xffd1a0,5,5);
+        light.position.set(x,1.15,-1.4);
+        hotel.add(light);
+    }
+
+    // Hotel keycard.
+    const cardCanvas=document.createElement('canvas');
+    cardCanvas.width=512;
+    cardCanvas.height=320;
+    const cg=cardCanvas.getContext('2d');
+    cg.fillStyle='#292b30';
+    cg.fillRect(0,0,512,320);
+    cg.strokeStyle='#c9ae79';
+    cg.lineWidth=5;
+    cg.strokeRect(18,18,476,284);
+    cg.fillStyle='#e5d4b2';
+    cg.textAlign='center';
+    cg.font='36px Georgia';
+    cg.fillText('THE CEDAR GRAND',256,135);
+    cg.font='24px Georgia';
+    cg.fillText('ROOM 307',256,205);
+
+    const cardTexture=new T.CanvasTexture(cardCanvas);
+    cardTexture.colorSpace=T.SRGBColorSpace;
+
+    const keycard=new T.Mesh(
+        new T.PlaneGeometry(.16,.10),
+        new T.MeshBasicMaterial({map:cardTexture,side:T.DoubleSide})
+    );
+    keycard.rotation.x=-Math.PI/2;
+    keycard.position.set(-1.65,.657,-1.5);
+    hotel.add(keycard);
+
+    // Luggage and curtains.
+    soft(.55,.72,.27,2.8,.36,-1.7,0x34373b);
+    box(.25,.035,.03,2.8,.74,-1.7,0x181818,hotel);
+
+    for(let i=0;i<18;i++){
+        soft(.13,2.35,.14,.5+i*.12,1.35,-2.38,0x635b53);
+    }
+
+    const hotelUI=layer(
+        'bottom:19%;left:50%;transform:translateX(-50%);width:min(620px,85vw);',
+        '270'
+    );
+    hotelUI.style.pointerEvents='auto';
+
+    let hotelActive=false;
+    let hotelStep=0;
+    let hotelAge=0;
+    let hotelClock=0;
+    let reveal=0;
+    let revealTarget=0;
+    let revealClock=0;
+    let waiting=false;
+
+    const dialogue=[
+        {text:"Tara: He's definitely cheating.",duration:4},
+        {choices:[
+            "Are you sure?",
+            "What happened?",
+            "Tara, maybe you're overthinking it."
+        ]},
+        {text:"Tara: I saw him going into The Cedar Grand today. During office hours.",duration:6},
+        {text:"Tara: Why would he do that if he wasn't cheating?",duration:5},
+        {choices:[
+            "Maybe he had a meeting there.",
+            "Did you see him with someone?",
+            "Have you spoken to him about it?"
+        ]},
+        {text:"Tara: No. I don't even know how to bring it up.",duration:5,reveal:true},
+        {text:"Tara: I feel so stupid.",duration:4},
+        {text:"Avani: Hey, don't say that. I'm here for you, okay?",duration:5},
+        {text:"Tara: I just wish things would go back to normal.",duration:5},
+        {text:"Avani: Me too, Tara. Me too.",duration:5},
+        {text:"",duration:4,end:true}
+    ];
+
+    function showHotelStep(){
+        hotelAge=0;
+        waiting=false;
+        hotelUI.replaceChildren();
+        hotelUI.style.display='none';
+
+        const line=dialogue[hotelStep];
+
+        if(!line){
+            hotelActive=false;
+            finish();
+            return;
+        }
+
+        if(line.reveal){
+            revealTarget=1;
+            revealClock=0;
+            actors.dev.root.visible=true;
+        }
+
+        if(line.choices){
+            waiting=true;
+            caption.textContent='What do you say?';
+            hotelUI.style.display='grid';
+            hotelUI.style.gap='9px';
+
+            line.choices.forEach((choice,i)=>{
+                const b=document.createElement('button');
+                b.textContent=(i+1)+'. '+choice;
+                b.style.cssText=`
+                    background:rgba(20,18,17,.94);
+                    border:1px solid #a6947d;
+                    border-radius:5px;padding:13px 20px;
+                    color:#f1e6d8;font:17px Georgia;
+                    text-align:left;cursor:pointer;
+                `;
+                b.onmouseenter=()=>b.style.background='#655344';
+                b.onmouseleave=()=>b.style.background='rgba(20,18,17,.94)';
+                b.onclick=()=>chooseHotel(i);
+                hotelUI.appendChild(b);
+            });
+        }else{
+            caption.textContent=line.text;
+        }
+    }
+
+    function chooseHotel(i){
+        if(!waiting)return;
+        const choice=dialogue[hotelStep].choices[i];
+        if(!choice)return;
+
+        waiting=false;
+        hotelUI.style.display='none';
+
+        dialogue.splice(hotelStep+1,0,{
+            text:'Avani: '+choice,duration:3.5
+        });
+
+        hotelStep++;
+        showHotelStep();
+    }
+
+    function beginHotel(){
+        if(hotelActive)return;
+
+        restoreLean();
+        hotelActive=true;
+        hotelStep=0;
+        hotelClock=0;
+        reveal=0;
+        revealTarget=0;
+
+        // Avani stands naturally beside the bed.
+        pose('avani','Idle Talking Phone',
+            HX-1.65,0,.55,.12,true);
+
+        const A=actors.avani;
+        A.mixer.timeScale=1;
+        A.mixer.update(0);
+        A.root.updateMatrixWorld(true);
+
+        // Correct the phone's grip.
+        const hand=A.model.getObjectByName('mixamorigRightHand');
+
+        if(hand){
+            const scale=hand.getWorldScale(new T.Vector3());
+            A.phone.scale.set(
+                1/Math.abs(scale.x),
+                1/Math.abs(scale.y),
+                1/Math.abs(scale.z)
+            );
+
+            A.phone.position.set(
+                .025/Math.abs(scale.x),
+                .045/Math.abs(scale.y),
+                .025/Math.abs(scale.z)
+            );
+
+            A.phone.geometry=new RoundedBoxGeometry(
+                .064,.128,.008,5,.0035
+            );
+
+            A.phone.material.color.setHex(0x303136);
+            A.phone.material.roughness=.32;
+            A.phone.material.metalness=.45;
+
+            A.phone.position.set(
+                .018/Math.abs(scale.x),
+                .085/Math.abs(scale.y),
+                .018/Math.abs(scale.z)
+            );
+
+            A.phone.rotation.set(0,-Math.PI/2,-.12);
+
+            // Glass display.
+            const glass=new T.Mesh(
+                new RoundedBoxGeometry(.058,.119,.001,4,.0004),
+                new T.MeshBasicMaterial({color:0x000000})
+            );
+
+            glass.position.z=.0045;
+            A.phone.add(glass);
+            A.phone.material.emissiveIntensity=0;
+
+            A.phone.traverse(o=>{
+                if(o.isLight)o.intensity=0;
+            });
+        }
+
+        sleepDuvet.visible=false;
+        sleepFold.visible=false;
+
+        // Dev resting on the bed.
+        pose('dev','Standing 02',HX+.55,.83,.12,0);
+        const D=actors.dev;
+
+        // Remove sweater only during the hotel memory.
+        D.model.traverse(o=>{
+            if(o.name==='knit'){
+                o.visible=true;
+            }
+            if(o.name==='shoes03'){
+                o.visible=true;
+            }
+        });
+
+        D.mixer.update(0);
+        D.mixer.timeScale=0;
+
+        D.model.traverse(o=>{
+            if(!o.morphTargetDictionary ||
+               !o.morphTargetInfluences)return;
+
+            for(const [name,index] of
+                Object.entries(o.morphTargetDictionary)){
+                if(/blink|eye.?close|close.?eye/i.test(name)){
+                    o.morphTargetInfluences[index]=1;
+                }
+            }
+        });
+
+        D.root.rotation.set(-Math.PI/2,0,0);
+        D.root.visible=true;
+
+        key.position.set(HX+3,5,4);
+        key.target.position.set(HX,0,0);
+
+        hint.textContent='CHOOSE WITH 1 / 2 / 3';
+        hint.style.display='block';
+        music.volume=.015;
+        showHotelStep();
+    }
+
+    function renderHotel(dt){
+        hotelClock+=dt;
+        hotelAge+=dt;
+
+        reveal+=(revealTarget-reveal)*Math.min(1,dt*.65);
+
+        const A=actors.avani;
+        const D=actors.dev;
+
+        A.mixer.update(dt);
+
+        // Subtle breathing while Dev sleeps.
+        D.root.position.y=.80+
+            Math.sin(hotelClock*1.6)*.004;
+
+        const breath=Math.sin(hotelClock*1.6);
+        D.root.scale.set(1,1,1+breath*.012);
+        sleepDuvet.scale.y=1+breath*.025;
+        sleepFold.position.y=1.23+breath*.004;
+
+        A.root.updateMatrixWorld(true);
+
+        const face=new T.Vector3(HX-.83,1.35,.20);
+        if(A.head)A.head.getWorldPosition(face);
+
+        const close=new T.Vector3(
+            face.x+.38,face.y+.025,face.z+.72
+        );
+
+        key.intensity=revealTarget===1 &&
+            revealClock<5.5 ? .65 : 1.6;
+
+        // Cinematic hotel reveal.
+        D.root.updateMatrixWorld(true);
+
+        if(revealTarget===1)revealClock+=dt;
+
+        const devFace=new T.Vector3(HX+.55,1.05,-1.5);
+        if(D.head)D.head.getWorldPosition(devFace);
+
+        const devChest=devFace.clone().add(
+            new T.Vector3(0,0,.25)
+        );
+
+        const devEye=devChest.clone().add(
+            new T.Vector3(.68,.78,.65)
+        );
+
+        const sharedEye=new T.Vector3(
+            HX-1.0,2.35,2.65
+        );
+
+        const sharedTarget=new T.Vector3(
+            HX-.55,1.15,-.65
+        );
+
+        if(revealTarget===0 || revealClock>=5.5){
+            camera.position.copy(close);
+            camera.lookAt(face);
+        }else if(revealClock<3){
+            camera.position.copy(devEye);
+            camera.lookAt(devChest);
+        }else if(revealClock<4){
+            const k=smooth(revealClock-3);
+
+            camera.position.copy(devEye).lerp(sharedEye,k);
+            target.copy(devChest).lerp(sharedTarget,k);
+            camera.lookAt(target);
+        }else{
+            camera.position.copy(sharedEye);
+            camera.lookAt(sharedTarget);
+        }
+
+        camera.aspect=renderer.domElement.clientWidth/
+            Math.max(1,renderer.domElement.clientHeight);
+        camera.updateProjectionMatrix();
+
+        const line=dialogue[hotelStep];
+
+        overlay.style.opacity=line?.end
+            ? Math.min(1,hotelAge/2)
+            : Math.max(0,1-hotelClock/1.5);
+
+        if(line?.reveal){
+            overlay.style.opacity=Math.max(
+                Number(overlay.style.opacity),
+                Math.max(0,1-hotelAge/1.2)
+            );
+        }
+
+        caption.style.opacity=1;
+
+        renderer.render(world,camera);
+
+        if(!waiting&&line&&hotelAge>=line.duration){
+            hotelStep++;
+            showHotelStep();
+        }
+    }
+
     /* ---------- lifecycle ---------- */
     function finish(){
         if(finished)return;
@@ -533,6 +940,13 @@ export function createAffairMemory(renderer){
     }
 
     function onKey(e){
+        if(hotelActive){
+            if(waiting && ['1','2','3'].includes(e.key)){
+                e.preventDefault();
+                chooseHotel(Number(e.key)-1);
+            }
+            return;
+        }
         if(e.key==='Escape'||e.key===' '||e.key==='Enter'){
             e.preventDefault();
             finish();
@@ -561,7 +975,12 @@ export function createAffairMemory(renderer){
                 new URLSearchParams(location.search).has('kiss')){
                 time=34;
             }
-            caption.textContent='';
+            if(import.meta.env.DEV &&
+                new URLSearchParams(location.search).has('hotel')){
+                beginHotel();
+            }
+            caption.textContent=hotelActive
+                ? dialogue[hotelStep].text : '';
             music.currentTime=0;
             music.play().catch(()=>{});
         }catch(e){
@@ -576,6 +995,11 @@ export function createAffairMemory(renderer){
         if(!active||!ready||finished)return;
 
         dt=Math.min(dt,.1); // tab-switch spikes shouldn't skip shots
+        if(hotelActive){
+            renderHotel(dt);
+            return;
+        }
+
         time+=dt;
 
         // music fade
@@ -588,7 +1012,7 @@ export function createAffairMemory(renderer){
         if(index<0){
             overlay.style.opacity=1;
             caption.style.opacity=0;
-            if(time>=TOTAL)finish();
+            if(time>=TOTAL)beginHotel();
             return;
         }
 
