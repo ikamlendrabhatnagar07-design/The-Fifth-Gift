@@ -1,3 +1,4 @@
+import { createOldJournal } from './old-journal.js';
 import { createBurnedDiary } from './attic-burned-diary.js';
 import { createAtticKabir } from './attic-kabir.js';
 import { createAtticInvestigation } from './attic-investigation.js';
@@ -250,7 +251,9 @@ if (bedsideCheck) {
 const jittersTest=import.meta.env.DEV && new URLSearchParams(location.search).get('jitters')==='1';
 if(jittersTest)start.textContent='TEST STAIRS';
 
-
+const oldJournalPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search)
+        .get('oldJournal')==='1';
 
 const atticPreview = import.meta.env.DEV &&
     new URLSearchParams(location.search).get('attic') === '1';
@@ -287,10 +290,12 @@ const burnedDiary=createBurnedDiary(
 );
 
 
-
+const oldJournal=createOldJournal(
+    camera,player,burnedDiary,storyEngine
+);
 
 let atticPreviewStarted=false;
-let atticUnlocked=atticPreview;
+let atticUnlocked=atticPreview || oldJournalPreview;
 let atticEntered=false;
 
 window.addEventListener('attic-unlocked',()=>{
@@ -317,7 +322,7 @@ window.addEventListener('keydown',event=>{
 
     if(event.code==='KeyE'){
 
-        handled=burnedDiary.interact() || atticInvestigation.interact()
+        handled=oldJournal.interact() || burnedDiary.interact() || atticInvestigation.interact()
             || ((!burnedDiary.collected || player.inAttic)
                 && atticHatch.interact());
     }
@@ -334,7 +339,38 @@ window.addEventListener('keydown',event=>{
 },true);
 
 
+let oldJournalPreviewStarted=false;
+
+if(oldJournalPreview){
+    start.textContent='READ OLD JOURNAL';
+}
+
 start.addEventListener('click', () => {
+
+    if(oldJournalPreview){
+
+        if(!oldJournalPreviewStarted){
+
+            oldJournalPreviewStarted=true;
+            burnedDiary.recoverForPreview();
+
+            attic.hide();
+            player.placeUpstairs(-2.10,-4.5);
+            camera.rotation.set(0,0,0);
+
+            objective.textContent='E - Read your old journal';
+            objective.hidden=false;
+        }
+
+        menu.hidden=true;
+        crosshair.hidden=false;
+        sound.start();
+        player.controls.lock();
+
+        return;
+    }
+
+
 
     if(journalPreview){
 
@@ -839,7 +875,7 @@ renderer.setAnimationLoop((now) => {
 
     if (atticPreview) {
         if(player.controls.isLocked){
-            if(!atticHatch.climbing &&
+            if(!oldJournal.active && !atticHatch.climbing &&
         !atticKabir.active &&
         !atticInvestigation.active)player.update(dt);
             atticHatch.update(dt);
@@ -858,7 +894,8 @@ renderer.setAnimationLoop((now) => {
             }
 
             objective.textContent=
-                (burnedDiary.collected && !player.inAttic ? 'Return to your bedroom' : '') ||
+                (burnedDiary.collected && !player.inAttic
+                    ? oldJournal.prompt() : '') ||
                 
 (burnedDiary.collected && atticHatch.prompt()) ||
                     burnedDiary.prompt() ||
@@ -937,7 +974,7 @@ renderer.setAnimationLoop((now) => {
         !atticHatch.climbing){
 
         if(player.controls.isLocked){
-            player.update(dt);
+            if(!oldJournal.active)player.update(dt);
 
             rooms.update(dt);
             upstairs.update(dt);
@@ -945,8 +982,8 @@ renderer.setAnimationLoop((now) => {
             drapes.update(now);
             details.update(dt,now);
 
-            objective.textContent='Return to your bedroom';
-            objective.hidden=false;
+            objective.textContent=oldJournal.prompt();
+            objective.hidden=oldJournal.active;
         }
 
         renderer.render(scene,camera);
