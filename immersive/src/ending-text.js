@@ -1,48 +1,44 @@
-// The three outcomes are fixed. These subtitles are editable draft copy.
-// The key is stable so the route logic stays independent of the wording.
 export const endings = [
     {
         id: 'fugitive',
-        choice: 'Leave Shimla',
-        where: 'The driveway gate',
-        action: 'Leave the cabin behind',
+        choice: 'Run away',
+        where: '',
+        action: 'Leave',
         title: 'The Fugitive',
         pages: [
-            ['At the gate', 'My phone lights up. Kabir. For the first time tonight, I let it ring.'],
-            ['Before dawn', 'I leave Shimla. By spring, I’m living under a different name.'],
-            ['The following Christmas', 'A parcel arrives at my new address. The postman hands me his pen.'],
-            ['Proof of delivery', 'I get halfway through signing my old name before I notice.']
+            ['Before dawn', 'Avani leaves Shimla.'],
+            ['Months later', 'She begins a new life under a different name.'],
+            ['One year later', 'But the memories of Tara remain.']
         ],
-        closing: 'The name on the fifth gift still comes first.'
+        closing: 'She left everything behind, except the truth.'
     },
     {
         id: 'silence',
-        choice: 'Keep the secret',
-        where: 'The dining table',
-        action: 'Leave the photograph face down',
+        choice: 'End it all',
+        where: '',
+        action: 'Continue',
         title: 'The Silence',
-        warning: 'This epilogue mentions a death by suicide. It happens off-screen.',
+        warning: 'This ending contains a non-graphic reference to suicide. You may skip it or choose another ending.',
         pages: [
-            ['At the table', 'I leave our photograph face down. Isha asks if Tara ever made it to the cabin.'],
-            ['Kabir', '“It was just the two of us here that night.”'],
-            ['Across the table', 'I watch my brother fold the same piece of wrapping paper until it tears. I say nothing.'],
-            ['In the weeks that followed', 'Tara’s best friend died by suicide. She never gave a statement. Kabir kept to his story.'],
-            ['The following Christmas', 'Isha takes the photograph to a print shop. The man asks which girl to crop out. “Neither,” she says.']
+            ['Later', 'Avani died by suicide.'],
+            ['', 'Her death left her loved ones grieving and many questions unanswered.'],
+            ['', 'Tara never received justice.']
         ],
-        closing: 'Tara’s disappearance remains unsolved.'
+        closing: 'Two lives lost. A truth left untold.'
     },
     {
         id: 'confession',
-        choice: 'Tell the police',
-        where: 'The coffee table',
+        choice: 'Turn yourself in',
+        where: '',
         action: 'Call the police',
         title: 'The Confession',
         pages: [
-            ['The call', '“I’m calling about Tara. She was my best friend. I killed her last Christmas.”'],
-            ['Still on the line', '“Her body is here in the cabin. I’ll show you where.”'],
-            ['When the officers arrive', 'Kabir starts to tell them it was just the two of us. I stop him. I show the officers where to find Tara and turn myself in.'],
-            ['The statement', 'They ask me to sign at the bottom. I write my name in full. The same name Isha wrote on the fifth gift.']
+            ['Avani', "I'd like to confess to a murder."],
+            ['Police', 'Whose murder?'],
+            ['Avani', 'Tara. My best friend.'],
+            ['Avani', 'I killed her. I burnt her body.'],
+            ['', 'Avani gives her statement to the police and accepts responsibility.']
         ],
-        closing: 'For the first time in a year, the statement is mine.'
+        closing: 'The truth finally came to light.'
     }
 ];

@@ -1,13 +1,14 @@
+import { createRollingCredits } from './rolling-credits.js';
 import * as THREE from 'three';
 import { LAYOUT } from './layout-config.js';
 import { endings } from './ending-text.js';
 import { buildEndingProps } from './ending-props.js';
 import './endings.css';
 
-const modalPhases = new Set(['choose', 'warning', 'story', 'credits']);
+const modalPhases = new Set(['bedroom', 'choose', 'warning', 'story', 'credits']);
 const needs = ['scarf', 'photo', 'asked'];
 
-export function createEndings({scene, camera, player, story, journal, exterior, opening, sound, preview}) {
+export function createEndings({confession, scene, camera, player, story, journal, exterior, opening, sound, preview, finalBedroom, fugitive, silence}) {
     const controls = player.controls;
     const objective = document.querySelector('#objective');
     const box = scene.getObjectByName('FifthGift');
@@ -92,8 +93,8 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
         page = 0;
         props.show(null);
         card('Shimla   /   Christmas Eve', 'What do I do now?',
-             'Kabir is watching me. If I let him, he’ll tell the same lie again.',
-             'You can change your mind along the way.', 'Choose 1, 2 or 3');
+             '',
+             '', 'Choose 1, 2 or 3');
         const list = find('options');
         list.replaceChildren();
         endings.forEach((item, i) => {
@@ -115,17 +116,12 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
     }
 
     function begin() {
-        objective.textContent = 'Return to the fifth gift by the Christmas tree';
+        phase = 'bedroom';
         document.body.classList.add('fe-in-finale');
-        if (preview) {
-            camera.position.set(-2.62,1.7,-4.53);
-            camera.lookAt(gift.x, .95, gift.z);
-            camera.updateMatrixWorld(true);
+        finalBedroom.begin(() => {
             rememberPosition();
             choose();
-        } else {
-            phase = 'gift';
-        }
+        });
     }
 
     function walk() {
@@ -197,21 +193,58 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
     }
 
     function read() {
+        if(route.id === 'confession') {
+            phase = 'story';
+            hud.style.visibility = 'hidden';
+
+            confession.begin(() => {
+                credits();
+            });
+
+            return;
+        }
+
+        if(route.id === 'silence'){
+            phase = 'story';
+            hud.style.visibility = 'hidden';
+
+            silence.begin(() => {
+                credits();
+            });
+
+            return;
+        }
+
+        if(route.id === 'fugitive') {
+            phase = 'story';
+            hud.style.visibility = 'hidden';
+
+            fugitive.begin(() => {
+                hud.style.visibility = '';
+                credits();
+            });
+
+            return;
+        }
         phase = 'story';
         const [when, line] = route.pages[page];
         const last = page === route.pages.length - 1;
         card(when,'',line,'',last ? 'E   ·   Finish' : 'E   ·   Continue');
     }
 
+    const rollingCredits = createRollingCredits();
+
     function credits(skipped = false) {
         phase = 'credits';
         props.show(null);
         objective.textContent = route.title;
-        card('The Fifth Gift',route.title,skipped ? 'Epilogue skipped.' : route.closing,
-            'A game by Neha & Kavi', 'R   ·   Choose again         Enter   ·   Title screen');
+        hud.style.visibility = 'hidden';
+        rollingCredits.show(route,skipped);
     }
 
     function replay() {
+        rollingCredits.hide();
+        hud.style.visibility = '';
         // All ending points are on the ground floor. Never teleport from stairs.
         if (ground()) {
             camera.position.copy(anchor);
@@ -222,6 +255,7 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
     }
 
     function goToTitle() {
+        rollingCredits.hide();
         const url = new URL(location.href);
         url.searchParams.delete('endingsTest');
         url.searchParams.delete('memoryTest');
@@ -230,12 +264,34 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
     }
 
     function onKey(e) {
+        if(confession.active) {
+            if(e.code === 'KeyX') {
+                e.preventDefault();
+                confession.finish();
+            }
+            return;
+        }
+
+        if(silence.active){
+            if(e.code === 'KeyX'){
+                e.preventDefault();
+                silence.finish();
+            }
+            return;
+        }
+
+        if(fugitive.active) return;
         if (!controls.isLocked || phase === 'idle' || journal.active || !ready()) return;
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         const code = e.code;
         if (code === 'Backspace') e.preventDefault();
         if (e.repeat) return;
         if (phase === 'credits') {
+            if (code === 'Space') {
+                e.preventDefault();
+                rollingCredits.skip();
+                return;
+            }
             if (code === 'KeyR') replay();
             if (code === 'Enter' || code === 'NumpadEnter') goToTitle();
             return;
@@ -255,13 +311,13 @@ export function createEndings({scene, camera, player, story, journal, exterior, 
                 phase = 'warning';
                 card('Content note','Before continuing',route.warning,
                     'Backspace   ·   Choose a different path','E   ·   Continue         X   ·   Skip the epilogue');
-            } else walk();
+            } else read();
             return;
         }
         if (code === 'Backspace' && route) return choose();
         if (phase === 'warning') {
             if (code === 'KeyX') return credits(true);
-            if (code === 'KeyE') walk();
+            if (code === 'KeyE') read();
             return;
         }
         if (code !== 'KeyE' || !atTarget()) return;

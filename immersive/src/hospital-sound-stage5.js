@@ -401,7 +401,7 @@ export async function startHospitalSound(){
     if(C.winterWind){
 
         play(
-            'Winter wind',b.wind,23,2.7,
+            'Winter wind',b.wind,21.7,.9,
             C.windVolume,master,0,true
         );
     }
@@ -409,7 +409,7 @@ export async function startHospitalSound(){
     if(C.bedroomRoomTone){
 
         play(
-            'Cold bedroom tone',b.room,23,2.7,
+            'Cold bedroom tone',b.room,21.7,.9,
             C.bedroomToneVolume,master,0,true
         );
     }

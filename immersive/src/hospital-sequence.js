@@ -254,6 +254,24 @@ if(!assetsReady){
 
 await ready;
 
+    try{
+        const warmCamera=camera.clone();
+        warmCamera.position.set(-5.05,4.91,-4.55);
+        warmCamera.lookAt(-1.65,5.35,-7);
+
+        if(renderer.compileAsync){
+            await renderer.compileAsync(
+                bedroom,warmCamera
+            );
+        }
+
+        timing('Bedroom ready');
+    }catch(error){
+        console.warn(
+            '[Hospital] Bedroom precompile:',error
+        );
+    }
+
 console.log('[Hospital] Cinematic starting');
 
         vignette.style.display='block';
@@ -270,13 +288,49 @@ let awakeningFX=null;
 
 let closingFX=null;
 let bedroomFX=null;
+// FAST_HOSPITAL_HANDOFF_V2
+let transitionClock=null;
+let bedroomCutTime=null;
+let blackoutLogged=false;
+let firstFrameLogged=false;
+
+const NEHA_OWNS_FADE=true;
+
+function timing(label){
+    console.log(
+        '[Hospital timing]',
+        label,
+        performance.now().toFixed(1)+' ms'
+    );
+}
+
 function frame(now){
 
     
 
     if(!started || !startTime)return;
 
-    const t=hospitalSound ? hospitalSound.elapsed() : (now-startTime)/1000;
+    const wallTime=(now-startTime)/1000;
+    const audioTime=hospitalSound
+        ? hospitalSound.elapsed()
+        : wallTime;
+
+    if(transitionClock===null && (
+        audioTime>=20.6 ||
+        (hospitalSound?.context?.state==='suspended'
+            && wallTime>=20.72)
+    )){
+        transitionClock=now;
+    }
+
+    const t=transitionClock===null
+        ? audioTime
+        : 20.6+(now-transitionClock)/1000;
+
+    if(t>=21.4 && !blackoutLogged){
+        blackoutLogged=true;
+        timing('Blackout start');
+    }
     
 if(t<0)return;
 
@@ -284,7 +338,7 @@ const boundaries=[
     [6,'hospital_dialogue'],
     [20.6,'eyes_close'],
     [21.4,'blackout'],
-    [23,'bedroom']
+    [21.7,'bedroom']
 ];
 
 for(const [at,next] of boundaries){
@@ -296,7 +350,7 @@ for(const [at,next] of boundaries){
     const dt=Math.max(0,Math.min((now-last)/1000,.05));
     last=now;
 
-    if(t<23){
+    if(t<21.7){
         hospital.update(t);
 
         for(const a of actors){
@@ -504,32 +558,18 @@ hospitalRefocus(t,renderer);
     }else{
         if(!cut){
             cut=true;
-closingFX?.dispose();
-closingFX=null;
+            bedroomCutTime=now;
 
-console.log('[Hospital] Initializing bedroom');
+            try{closingFX?.dispose();}catch(e){
+                console.warn(e);
+            }
+            closingFX=null;
 
-overlay.style.visibility='visible';
-overlay.style.opacity=0;
-vignette.style.opacity=0;
+            try{characterLighting.dispose();}catch(e){
+                console.warn(e);
+            }
 
-try{
-    bedroomFX=createBedroomEndingFX(bedroom,renderer);
-}catch(error){
-    console.warn('[Hospital] Optional bedroom effects failed:',error);
-    bedroomFX=null;
-}
-
-console.log('[Hospital] Bedroom initialized');
-
-try{
-        characterLighting.dispose();
-    }catch(error){
-        console.warn('[Hospital] Lighting cleanup:',error);
-    }
             window.speechSynthesis?.cancel();
-            /* Stage 5 owns audio lifecycle */
-            /* Wind scheduled by Stage 5 */
 
             overlay.style.opacity=0;
             vignette.style.opacity=0;
@@ -537,42 +577,80 @@ try{
             renderer.domElement.style.filter='none';
 
             camera.position.set(-5.05,4.91,-4.55);
-            camera.rotation.set(Math.PI/2,0,0);
+
+            if(NEHA_OWNS_FADE){
+                camera.lookAt(-1.65,5.35,-7);
+            }else{
+                camera.rotation.set(Math.PI/2,0,0);
+            }
+
+            timing('Bedroom cut');
         }
 
-        awakening.update(Math.min(t-23,2.7));
-try{
-        bedroomFX?.update(Math.min(t-23,2.7));
-    }catch(error){
-        console.warn('[Hospital] Bedroom effects update:',error);
-        try{bedroomFX?.dispose();}catch{}
-        bedroomFX=null;
-    }
-if(t>=25.7){
-    bedroomFX?.dispose();
-    bedroomFX=null;
-}
-renderer.toneMappingExposure=1.1;
-renderer.render(bedroom,camera);
+        const progress=Math.max(
+            0,(now-bedroomCutTime)/1000
+        );
 
-        if(t>=25.7){
+        renderer.toneMappingExposure=1.1;
+
+        if(!NEHA_OWNS_FADE){
+            awakening.update(Math.min(progress,.75));
+        }
+
+        renderer.render(bedroom,camera);
+
+        if(!firstFrameLogged && (
+            progress>0 || NEHA_OWNS_FADE
+        )){
+            firstFrameLogged=true;
+            timing('Bedroom frame rendered');
+        }
+
+        if(NEHA_OWNS_FADE || progress>=.75){
+
             started=false;
+
+            awakening.dispose?.();
             overlay.remove();
             subtitle.remove();
             vignette.remove();
-            hospitalSound?.stop(); renderer.domElement.style.filter="none";
+
+            renderer.domElement.style.filter='none';
+
+            timing(
+                NEHA_OWNS_FADE
+                ? 'Opening delegated to Neha'
+                : 'Eyes fully open'
+            );
+
             advanceState('done');
-     console.log('[Hospital] Bedroom awakening completed');
-         try{
-        dispose();
-    }catch(error){
-        console.warn('[Hospital] Cleanup error:',error);
-    }finally{
-        onComplete?.();
-    }
+
+            // Permit the scheduled wind to finish.
+            const soundTail=hospitalSound;
+            hospitalSound=null;
+            setTimeout(()=>soundTail?.stop(),900);
+
+            timing('Handoff to final scene');
+
+            try{
+                onComplete?.();
+            }finally{
+                // Do not block the first bedroom frame
+                // with hospital geometry disposal.
+                requestAnimationFrame(()=>{
+                    requestAnimationFrame(()=>{
+                        try{dispose();}catch(error){
+                            console.warn(
+                                '[Hospital] Cleanup:',error
+                            );
+                        }
+                    });
+                });
+            }
         }
     }
 }
+
 
 function dispose(){
 

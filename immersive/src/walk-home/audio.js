@@ -40,7 +40,7 @@ export function createWalkAudio(){
         if(!buf||!playing||tracks.get(key)!==marker)return;
         const src=ctx.createBufferSource(),amp=ctx.createGain();
         src.buffer=buf;src.loop=loop;src.playbackRate.value=rate;src.connect(amp);
-        amp.gain.value=amount;
+        amp.gain.value=['isha','tara','kabir'].includes(name)?0:amount;
         if(panning&&ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=panning;amp.connect(pan);pan.connect(vol)}
         else amp.connect(vol);
         tracks.set(key,{src,amp});
@@ -56,7 +56,7 @@ export function createWalkAudio(){
         get muted(){return muted},
         mute(){muted=!muted;gain(1)},
         pause(){if(ctx)ctx.suspend().catch(()=>{})},resume(){if(ctx)ctx.resume().catch(()=>{})},
-        level(name,amount){const amp=tracks.get(name)?.amp;if(amp)amp.gain.setTargetAtTime(amount,ctx.currentTime,.072)},
+        level(name,amount){if(['isha','tara','kabir'].includes(name))amount=0;const amp=tracks.get(name)?.amp;if(amp)amp.gain.setTargetAtTime(amount,ctx.currentTime,.072)},
         step(i,wood){play(wood?'wood':'snow',i?.38:.30,false,(i?1:.94)+.07*Math.random(),0,i?.25:-.34)}
     };
 }

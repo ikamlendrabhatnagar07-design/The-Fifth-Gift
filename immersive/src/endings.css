@@ -103,3 +103,167 @@ body.fe-modal #game { filter: saturate(.66) }
     #fg-epilogue li { padding:6px 0 }
     #fg-epilogue .fe-foot, #fg-epilogue .fe-controls { margin-top:6px }
 }
+
+#fg-epilogue [hidden] {
+    display: none !important;
+}
+
+#fg-epilogue[data-mode="choose"] .fe-panel {
+    background: linear-gradient(
+        90deg,
+        rgba(8,7,10,.96) 0%,
+        rgba(8,7,10,.82) 32%,
+        rgba(8,7,10,.15) 65%,
+        transparent 100%
+    );
+}
+
+#fg-epilogue[data-mode="choose"] .fe-inner {
+    width: min(420px,40vw);
+    margin-left: 6vw;
+}
+
+#fg-epilogue[data-mode="choose"] .fe-title {
+    font-size: clamp(28px,3.5vw,52px);
+}
+
+#fg-epilogue[data-mode="choose"] li {
+    animation: finalChoiceIn 1.2s ease both;
+}
+
+#fg-epilogue[data-mode="choose"] li:nth-child(2) {
+    animation-delay: .4s;
+}
+
+#fg-epilogue[data-mode="choose"] li:nth-child(3) {
+    animation-delay: .8s;
+}
+
+@keyframes finalChoiceIn {
+    from { opacity:0; transform:translateY(12px); }
+    to { opacity:1; transform:translateY(0); }
+}
+
+/* Cinematic rolling credits */
+
+#fg-rolling-credits[hidden] {
+    display:none !important;
+}
+
+#fg-rolling-credits {
+    position:fixed;
+    inset:0;
+    z-index:950;
+    overflow:hidden;
+    background:#080e17;
+    color:#f4eee3;
+    font-family:Georgia,serif;
+    text-align:center;
+    pointer-events:none;
+}
+
+.rc-scenery,
+.rc-snow,
+.rc-vignette {
+    position:absolute;
+    inset:0;
+}
+
+.rc-scenery svg {
+    width:100%;
+    height:100%;
+    display:block;
+}
+
+.rc-scenery {
+    animation:rcLandscape 65s ease-out forwards;
+}
+
+@keyframes rcLandscape {
+    from {transform:scale(1)}
+    to {transform:scale(1.12)}
+}
+
+.rc-vignette {
+    background:
+        radial-gradient(ellipse,
+            rgba(0,0,0,.38),
+            rgba(0,0,0,.83)),
+        linear-gradient(0deg,
+            #030609 0%,transparent 25%);
+}
+
+.rc-snow i {
+    position:absolute;
+    top:-10px;
+    border-radius:50%;
+    background:#e6f2ff;
+    animation:rcFall linear infinite;
+}
+
+@keyframes rcFall {
+    to {transform:translate(70px,110vh)}
+}
+
+.rc-roll {
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    padding:0 20px;
+    box-sizing:border-box;
+    text-shadow:0 3px 16px #000;
+}
+
+.rc-roll section {
+    margin:0 auto 110px;
+    max-width:850px;
+}
+
+.rc-roll small {
+    font:500 13px system-ui,sans-serif;
+    letter-spacing:6px;
+    color:#b7ccdd;
+}
+
+.rc-roll h1 {
+    font-size:clamp(36px,5vw,76px);
+    font-weight:400;
+    font-style:italic;
+    margin:25px 0;
+}
+
+.rc-roll h2 {
+    font-size:34px;
+    font-weight:400;
+}
+
+.rc-roll h3 {
+    font-size:25px;
+    font-weight:400;
+    margin:8px 0 35px;
+}
+
+.rc-roll p {
+    font-size:19px;
+    color:#d9dce1;
+    margin:25px 0 5px;
+}
+
+.rc-controls {
+    position:absolute;
+    bottom:0;
+    width:100%;
+    padding:25px 0;
+    background:linear-gradient(
+        transparent,#05080de8
+    );
+    color:#b7c6d5;
+    font:12px system-ui,sans-serif;
+    letter-spacing:1px;
+}
+
+.rc-thanks {
+    padding-top:34vh;
+}
+

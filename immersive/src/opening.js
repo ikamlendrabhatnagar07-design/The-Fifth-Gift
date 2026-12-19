@@ -1,14 +1,13 @@
 import '../../web/story.js';
 import cabinImage from '../../web/assets/cabin.webp';
-import narrationFile from '../../web/assets/opening.m4a';
 import christmasFile from '../../web/assets/audio/bgm/christmas.mp3';
 
 export function createOpening() {
-    const narration = new Audio(narrationFile);
+    
     const music = new Audio(christmasFile);
     let atticMuted=false;
 
-    narration.volume = 1;
+    
     music.volume = 0.12;
     music.loop = true;
 
@@ -28,7 +27,7 @@ export function createOpening() {
             <h2>One year later</h2>
             <p class="opening-narration"></p>
             <button id="opening-continue">
-                SKIP NARRATION
+                ENTER THE CABIN
             </button>
         </div>
     `;
@@ -47,12 +46,10 @@ export function createOpening() {
     let active = false;
     let callback = null;
 
-    narration.addEventListener('ended', () => {
-        next.textContent = 'ENTER THE CABIN';
-    });
+    
 
     next.addEventListener('click', () => {
-        narration.pause();
+        
         active = false;
         overlay.hidden = true;
         music.pause();
@@ -80,9 +77,7 @@ export function createOpening() {
 
             overlay.hidden = false;
             if(active && !atticMuted) music.play().catch(() => {});
-            narration.play().catch(() => {
-                next.textContent = 'ENTER THE CABIN';
-            });
+            
         },
 
         pause() {
