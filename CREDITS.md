@@ -24,3 +24,39 @@ Textures by Poly Haven (CC0); downloaded at development time via the Poly Haven 
 Snow-capped Himalayan ridge and pine forest in Himachal Pradesh — LiteraryDP (22 December 2022), licensed CC BY-SA 4.0. Original image used as framed decor without pixel edits.
 https://commons.wikimedia.org/wiki/File:Snow-capped_Himalayan_ridge_and_pine_forest_in_Himachal_Pradesh.jpg
 https://creativecommons.org/licenses/by-sa/4.0/
+
+## Development Contributions
+
+- Neha Sri Karri: Narrative, cinematic direction, character design,
+  environment development, audio and visual storytelling.
+- Kamlendra Bhatnagar: Gameplay mechanics, interaction systems,
+  story integration, AWS infrastructure and deployment.
+
+## Additional Asset Sources
+
+Poly Haven:
+https://polyhaven.com/
+License: https://polyhaven.com/license
+
+Matching catalogue assets:
+- Carrot Cake: https://polyhaven.com/a/carrot_cake
+- Fern 02: https://polyhaven.com/a/fern_02
+
+## Asset Verification Record
+
+The following assets require final source and license confirmation:
+
+- Remaining food, wedding and attic models.
+- HumanForge character models and animations.
+- Sketchfab old-book model and furnace model.
+- Background music and sound effects.
+- Character portraits and childhood photograph.
+- Additional paper textures.
+
+## AWS Services
+
+- AWS Amplify: Application hosting and deployment.
+- Amazon API Gateway: Contextual hint API.
+- AWS Lambda: Rule-based contextual hint processing.
+
+Amazon Bedrock is not used by the current runtime.
