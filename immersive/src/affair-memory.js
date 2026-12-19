@@ -936,7 +936,84 @@ export function createAffairMemory(renderer){
         music.pause();
         music.currentTime=0;
         window.removeEventListener('keydown',onKey);
-        window.dispatchEvent(new Event('affair-memory-complete'));
+        
+        hotelUI.style.display='none';
+
+        const reflection=document.createElement('div');
+
+        reflection.style.cssText=`
+            position:fixed;
+            inset:0;
+            z-index:9999;
+            background:#000;
+            color:#dedbd6;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            padding:12%;
+            font-family:Georgia,serif;
+            font-size:clamp(19px,2.1vw,30px);
+            font-style:italic;
+            line-height:1.8;
+        `;
+
+        const thought=document.createElement('div');
+        thought.style.cssText=
+            'opacity:0;transition:opacity 1.1s;max-width:780px';
+
+        
+        reflection.style.flexDirection='column';
+        reflection.style.gap='24px';
+
+        const speaker=document.createElement('div');
+        speaker.textContent='Present Avani:';
+        speaker.style.cssText=`
+            color:#999;
+            font-size:15px;
+            font-style:normal;
+            letter-spacing:2px;
+        `;
+
+        reflection.appendChild(speaker);
+        reflection.appendChild(thought);
+
+        document.body.appendChild(reflection);
+
+        const thoughts=[
+            "I never wanted Dev. I just wanted my Tara back.",
+            "I wanted her all to myself.",
+            "I thought it was love. But I was just obsessed with her."
+        ];
+
+        let index=0;
+
+        function nextThought(){
+            if(index>=thoughts.length){
+                setTimeout(()=>{
+                    reflection.remove();
+                    window.dispatchEvent(
+                        new Event('affair-memory-complete')
+                    );
+                },1800);
+                return;
+            }
+
+            const line=thoughts[index++];
+            thought.textContent=line;
+
+            requestAnimationFrame(()=>{
+                thought.style.opacity=1;
+            });
+
+            setTimeout(()=>{
+                thought.style.opacity=0;
+                setTimeout(nextThought,1300);
+            },Math.max(2800,line.length*45));
+        }
+
+        setTimeout(nextThought,1500);
+
     }
 
     function onKey(e){
