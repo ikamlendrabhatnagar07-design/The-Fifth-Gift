@@ -1,3 +1,5 @@
+import {createAffairMemory} from './affair-memory.js';
+import { createPastChristmas } from './past-christmas.js';
 import { createOriginMemory } from './origin-memory.js';
 import { createAvaniBreakdown } from './avani-breakdown.js';
 import { createDevConfrontation } from './dev-confrontation.js';
@@ -389,6 +391,54 @@ window.addEventListener(
 
 
 const originMemory=createOriginMemory(renderer,camera);
+
+const affairMemory=createAffairMemory(renderer);
+
+window.addEventListener(
+    'avani-realisation-complete',
+    ()=>affairMemory.begin()
+);
+
+const affairPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search).has('affair');
+
+if(affairPreview){
+    start.textContent='PREVIEW AFFAIR MEMORY';
+
+    start.addEventListener('click',event=>{
+        event.stopImmediatePropagation();
+        menu.hidden=true;
+        opening.pause();
+        affairMemory.begin();
+    },true);
+}
+
+
+const pastChristmas=createPastChristmas({
+    scene,camera,player,cast,avani,objective,crosshair
+});
+
+const pastChristmasPreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search).has('pastChristmas');
+
+window.addEventListener('origin-wedding-complete',()=>{
+    opening.pause();
+    sound.setMemoryMix(0);
+    sound.setCabinLevel(0);
+    pastChristmas.begin();
+});
+
+if(pastChristmasPreview){
+    start.textContent='PREVIEW CHRISTMAS 2024';
+
+    start.addEventListener('click',event=>{
+        event.stopImmediatePropagation();
+        menu.hidden=true;
+        player.controls.lock();
+        pastChristmas.begin();
+    },true);
+}
+
 
 window.addEventListener('avani-collapsed',()=>{
 
@@ -1100,6 +1150,21 @@ renderer.setAnimationLoop((now) => {
     const elapsed = Math.max(.0001, (now - previous) / 1000);
     const dt = Math.min(elapsed, .05);
     previous = now;
+
+    if(affairMemory.active){
+        affairMemory.render(dt);
+        return;
+    }
+
+    if(pastChristmas.active){
+        details.update(dt,now);
+        windows.update(dt,now);
+        drapes.update(now);
+        pastChristmas.update(dt);
+        renderer.render(scene,camera);
+        return;
+    }
+
     if(cakeMemory.active){cakeMemory.render(elapsed);return}
     if(loadingDinner){cast.update(dt,true);renderer.render(scene,camera);return}
 
