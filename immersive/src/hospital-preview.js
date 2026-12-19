@@ -1,4 +1,14 @@
-﻿import {buildExterior} from './exterior.js';
+﻿import {
+    prepareHospitalActor,
+    restoreHospitalActor,
+    updateHospitalActor,
+    createHospitalCharacterLighting,
+    hospitalRefocus,
+    hospitalCameraDrift
+} from './hospital-character-fx.js';
+import {installHospitalAudioDebug} from './hospital-audio-debug.js';
+import {createAwakeningFX} from './hospital-awakening-fx.js';
+import {buildExterior} from './exterior.js';
 import {buildCabinRooms} from './rooms.js';
 import {buildLongPlankFloors} from './floors.js';
 import {buildInteriorUpgrade} from './interior-upgrade.js';
@@ -38,6 +48,7 @@ const hospital=buildHospitalRoom(scene);
 const awakening=createBedroomAwakening(camera);
 const loader=new GLTFLoader();
 const actors=[];
+const characterLighting=createHospitalCharacterLighting(scene);
 
 const eye=new THREE.Vector3(0,1.01,.73);
 camera.position.copy(eye);
@@ -93,6 +104,7 @@ model.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});
 
     const talking=gltf.animations.find(a=>/idle talking/i.test(a.name));
 actors.push({pivot,model,mixer,idle,talking,action:idle?mixer.clipAction(idle):null,...data});
+prepareHospitalActor(actors[actors.length-1]);
 }
 
 const overlay=document.createElement('div');
@@ -230,49 +242,78 @@ function speak(name){
 }
 
 const button=document.querySelector('#play');
+const startScreen=document.querySelector('#start');
+
+startScreen.style.display='grid';
+startScreen.style.zIndex='10000';
+
 button.disabled=true;
-document.querySelector('#start').style.display='none';
 button.textContent='Loading characters...';
 
 Promise.all(models.map(loadActor)).then(()=>{
+
     button.disabled=false;
-    button.textContent='Play Cinematic';
-button.click();
+    button.textContent='Click to begin';
+
+    console.log('[Hospital] Characters loaded');
+
 }).catch(error=>{
+
     button.textContent='Model loading failed';
-    console.error(error);
+    console.error('[Hospital] Model error:',error);
+
 });
 
-button.onclick=()=>{
-    audio=new AudioContext();
-    audio.resume().catch(console.warn);
+button.onclick=async()=>{
 
-function unlockHospitalAudio(){
-    if(audio.state==='suspended'){
-        audio.resume().catch(console.warn);
+    if(started || button.disabled)return;
+
+    button.disabled=true;
+    button.textContent='Starting audio...';
+
+    try{
+
+        audio=new AudioContext();
+
+        console.log('[Hospital Audio] Before resume:',audio.state);
+
+        await audio.resume();
+
+        console.log('[Hospital Audio] After resume:',audio.state);
+
+        if(audio.state!=='running'){
+            throw new Error('Audio context not running');
+        }
+
+        createHospitalAudio(audio).start();
+
+        await createHospitalEffects(audio).start();
+
+        startTime=performance.now();
+        last=startTime;
+
+        started=true;
+
+        startScreen.style.display='none';
+
+        console.log('[Hospital] Cinematic started');
+
+    }catch(error){
+
+        console.error('[Hospital] Startup failed:',error);
+
+        button.disabled=false;
+        button.textContent='Retry cinematic';
+
+        startScreen.style.display='grid';
     }
-}
-
-window.addEventListener(
-    'pointerdown',unlockHospitalAudio
-);
-
-window.addEventListener(
-    'keydown',unlockHospitalAudio
-);
-
-console.log('Hospital audio state:',audio.state);
-createHospitalAudio(audio).start();
-createHospitalEffects(audio).start().catch(console.error);
-
-// Hospital wind removed. Bedroom wind retained.
-    document.querySelector('#start').style.display='none';
-    started=true;
-    startTime=performance.now();
-    last=startTime;
 };
 
+
+let awakeningFX=null;
+
 function frame(now){
+
     requestAnimationFrame(frame);
 
     if(!started)return;
@@ -285,6 +326,7 @@ function frame(now){
         hospital.update(t);
 
         for(const a of actors){
+            restoreHospitalActor(a);
             a.mixer.update(dt);
 
             const lean=THREE.MathUtils.smoothstep(t,5,10);
@@ -294,7 +336,7 @@ if(head)head.rotation.x=.24+lean*.15;
 const neck=a.model.getObjectByName('mixamorigNeck');
 if(neck)neck.rotation.x=.08*lean;
             a.pivot.position.y=0;
-const speakingAt={Isha:10,Dev:11.4,Kabir:12.8}[a.name];
+const speakingAt={Dev:11.4}[a.name];
 const speaking=
     (t>=speakingAt && t<speakingAt+1.4) ||
     (a.name==='Isha' && t>=19 && t<20.6);
@@ -311,6 +353,7 @@ if(clip){
 }
         }
 
+        for(const a of actors)updateHospitalActor(a,t);
         const focus=new THREE.Vector3(0,2.7,.15);
 
 if(t>=2.45)focus.set(0,1.65,-.45);
@@ -402,9 +445,9 @@ overlay.style.opacity=1;
         }
 
         const dialogue=[
-    [10,11.4,'Isha: Are you okay?'],
+    
     [11.4,12.8,'Dev: Are you okay?'],
-    [12.8,14.2,'Kabir: Are you okay?'],
+    
     [14.6,15.5,'Avani: Dev...?'],
     [16,16.9,'Avani: Kabir...?'],
     [17.4,18.3,'Avani: Isha...?'],
@@ -440,11 +483,43 @@ subtitle.textContent=dialogue.find(
     }
 }
 
-if(t<21.4)renderer.render(scene,camera);
+
+if(!awakeningFX && t<6){
+    awakeningFX=createAwakeningFX(
+        renderer,camera,overlay
+    );
+}
+
+if(t<6){
+    awakeningFX.update(t);
+}else if(awakeningFX){
+    awakeningFX.dispose();
+    awakeningFX=null;
+}
+
+if(t<21.4){
+    const restoreCamera=awakeningFX
+        ?awakeningFX.beforeRender(t)
+        :()=>{};
+
+    try{
+        hospitalRefocus(t,renderer);
+        const restoreDrift=hospitalCameraDrift(camera,t);
+        try{
+            renderer.render(scene,camera);
+        }finally{
+            restoreDrift();
+        }
+    }finally{
+        restoreCamera();
+    }
+}
+
 
     }else{
         if(!cut){
             cut=true;
+characterLighting.dispose();
             window.speechSynthesis?.cancel();
             if(audio?.state!=='closed')audio?.close().catch(()=>{});
             wind.play().catch(()=>{});
@@ -480,6 +555,13 @@ window.addEventListener('resize',()=>{
 
 
 
+
+
+
+
+
+
+installHospitalAudioDebug();
 
 
 
