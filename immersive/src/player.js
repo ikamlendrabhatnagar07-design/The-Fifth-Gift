@@ -12,6 +12,7 @@ export function createPlayer(camera, colliders) {
     const keys = new Set();
 
     let distress=0;
+    let ghostMode=false;
     let wobbleTime=0;
 
     const reducedMotion=window.matchMedia(
@@ -146,6 +147,7 @@ export function createPlayer(camera, colliders) {
     }
 
     function cabinStep(x,z,fast) {
+        if(ghostMode)return;
         const ear = camera.children.find(
             o => o.context && o.getInput
         );
@@ -377,6 +379,12 @@ export function createPlayer(camera, colliders) {
     }
 
     return {
+        setGhostMode(value){
+            ghostMode=Boolean(value);
+            keys.clear();
+            velocity.set(0,0,0);
+            distress=0;
+        },
         setDistress(value){
             distress=THREE.MathUtils.clamp(value,0,1);
         },

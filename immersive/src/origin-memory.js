@@ -544,6 +544,9 @@ export function createOriginMemory(renderer,camera){
             if(!finished){
 
                 finished=true;
+                active=false;
+                overlay.style.opacity=0;
+
 
                 window.dispatchEvent(
                     new Event('origin-wedding-complete')
