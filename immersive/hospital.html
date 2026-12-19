@@ -1,0 +1,35 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Fifth Gift | Hospital</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; background: black; overflow: hidden; }
+        canvas { display: block; }
+        #start {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            background: black;
+            z-index: 100;
+        }
+        button {
+            padding: 15px 32px;
+            color: white;
+            background: #171717;
+            border: 1px solid #777;
+            font: 16px Georgia, serif;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="start">
+        <button id="play">Play Cinematic</button>
+    </div>
+    <script type="module" src="./src/hospital-preview.js"></script>
+</body>
+</html>
