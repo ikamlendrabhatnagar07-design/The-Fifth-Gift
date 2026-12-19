@@ -1,3 +1,5 @@
+import { createConfessionCinematic } from './confession-cinematic.js';
+import { createSilenceCinematic } from './silence-cinematic.js';
 import {createChristmasEveMemory} from './christmas-eve-memory.js';
 import {createAffairMemory} from './affair-memory.js';
 import { createPastChristmas } from './past-christmas.js';
@@ -37,6 +39,8 @@ import { createStoragePhysics } from './storage-physics.js';
 import { createWalkHome } from './walk-home/walk.js';
 // The Fifth Gift | Three endings 10
 import { createEndings } from './endings.js';
+import { createFinalBedroom } from './final-bedroom.js';
+import { createFugitiveCinematic } from './fugitive-cinematic.js';
 // The Fifth Gift | Memory chapter 09
 import { createPsychology } from './psychology.js';
 import { createFracturedMemory } from './fractured-memory.js';
@@ -210,7 +214,27 @@ const memoryTest = import.meta.env.DEV &&
 const endingsTest = import.meta.env.DEV &&
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
     new URLSearchParams(location.search).get('endingsTest') === '1';
+const finalBedroom = createFinalBedroom({
+    camera, player, avani, sound, opening
+});
+
+const fugitive = createFugitiveCinematic({
+    scene, camera, avani, player, sound
+});
+
+const silence = createSilenceCinematic({
+    camera, player, avani, sound
+});
+
+const confession = createConfessionCinematic({
+    scene, camera, player, avani, sound
+});
+
 const epilogue = createEndings({
+    confession,
+    silence,
+    fugitive,
+    finalBedroom,
     scene, camera, player, story: storyEngine, journal, exterior, opening, sound,
     preview: endingsTest
 });
@@ -1789,7 +1813,15 @@ if(kabirMemory.active){
 
     renderer.render(
         scene,
-        distressView(celebration.getCamera(dt,perspective.update(dt)),dt)
+        confession.active
+            ? confession.update(dt)
+            : silence.active
+            ? silence.update(dt)
+            : fugitive.active
+            ? fugitive.update(dt)
+            : finalBedroom.active
+            ? finalBedroom.update(dt)
+            : distressView(celebration.getCamera(dt,perspective.update(dt)),dt)
     );
 });
 
