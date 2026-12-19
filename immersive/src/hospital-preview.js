@@ -1,4 +1,9 @@
 ﻿import {
+    startHospitalSound,
+    preloadHospitalSound
+} from './hospital-sound-stage5.js';
+
+import {
     createHospitalClosingFX,
     createBedroomEndingFX
 } from './hospital-ending-fx.js';
@@ -194,6 +199,7 @@ wind.loop=true;
 wind.volume=.12;
 
 let audio;
+let hospitalSound=null;
 let started=false;
 let startTime=0;
 let last=0;
@@ -255,7 +261,7 @@ startScreen.style.zIndex='10000';
 button.disabled=true;
 button.textContent='Loading characters...';
 
-Promise.all(models.map(loadActor)).then(()=>{
+Promise.all([preloadHospitalSound(),...models.map(loadActor)]).then(()=>{
 
     button.disabled=false;
     button.textContent='Click to begin';
@@ -278,22 +284,7 @@ button.onclick=async()=>{
 
     try{
 
-        audio=new AudioContext();
-
-        console.log('[Hospital Audio] Before resume:',audio.state);
-
-        await audio.resume();
-
-        console.log('[Hospital Audio] After resume:',audio.state);
-
-        if(audio.state!=='running'){
-            throw new Error('Audio context not running');
-        }
-
-        createHospitalAudio(audio).start();
-
-        await createHospitalEffects(audio).start();
-
+        hospitalSound=await startHospitalSound();
         startTime=performance.now();
         last=startTime;
 
@@ -325,7 +316,8 @@ function frame(now){
 
     if(!started)return;
 
-    const t=(now-startTime)/1000;
+    const t=hospitalSound ? hospitalSound.elapsed() : (now-startTime)/1000;
+    if(t<0)return;
     const dt=Math.min((now-last)/1000,.05);
     last=now;
 
@@ -487,7 +479,7 @@ if(!closingFX)closingFX=createHospitalClosingFX(renderer);
         `blur(${closing*9}px) brightness(${1-closing*.65})`;
 
     if(t>=21.4 && audio?.state!=='closed'){
-        audio?.close().catch(()=>{});
+        /* Stage 5 owns audio lifecycle */
     }
 }
 
@@ -533,8 +525,8 @@ closingFX=null;
 bedroomFX=createBedroomEndingFX(bedroom,renderer);
 characterLighting.dispose();
             window.speechSynthesis?.cancel();
-            if(audio?.state!=='closed')audio?.close().catch(()=>{});
-            wind.play().catch(()=>{});
+            if(audio?.state!=='closed')/* Stage 5 owns audio lifecycle */
+            /* Wind scheduled by Stage 5 */
 
             overlay.style.opacity=0;
             vignette.style.opacity=0;
@@ -578,7 +570,8 @@ window.addEventListener('resize',()=>{
 
 
 
-installHospitalAudioDebug();
+/* Stage 5 debug handler installed */
+
 
 
 
