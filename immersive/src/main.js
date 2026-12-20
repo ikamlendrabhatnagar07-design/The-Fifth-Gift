@@ -566,6 +566,8 @@ console.log('[Hospital] controlsLocked = false');
         start.textContent='RESUME GAME';
     }
 
+    function prepareHospital(){
+    if(hospitalSequence)return;
     try {
         hospitalSequence=createHospitalSequence({
             renderer,
@@ -579,8 +581,11 @@ console.log('[Hospital] controlsLocked = false');
     } catch(error) {
         console.error('[Hospital] Preparation failed:',error);
     }
+}
 
     function beginHospital(){
+        prepareHospital();
+
         if(hospitalLoading || hospitalSequence?.active || hospitalFinished)return;
 
         hospitalLoading=true;

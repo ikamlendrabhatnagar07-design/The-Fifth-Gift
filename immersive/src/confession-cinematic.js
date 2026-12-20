@@ -74,7 +74,7 @@ export function createConfessionCinematic({
     const voice = new Audio(
         new URL('./audio/voices/avani/confession-avani.wav',import.meta.url).href
     );
-    voice.volume = .85;
+    voice.volume = 1.0;
 
     const operator = new Audio(
         '/assets/original/confession-operator.m4a'
