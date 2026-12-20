@@ -90,7 +90,7 @@ export function buildCabin(scene) {
 
     // Warm interior lighting
     const ambient = new THREE.HemisphereLight(
-        0xd6c4aa, 0x493321, 1.3
+        0xffe2c3, 0x9b8068, 1.8
     );
     scene.add(ambient);
 
@@ -103,6 +103,13 @@ export function buildCabin(scene) {
     ceilingLight.shadow.bias = -0.0003;
     ceilingLight.shadow.normalBias = 0.035;
     scene.add(ceilingLight);
+
+    // Soft local fill keeps the timber walls readable without extra shadow passes.
+    for (const [x, y, z] of [[-3.5, 2.6, -3.5], [3.5, 2.6, -3.5], [0, 2.8, 3.5]]) {
+        const fill = new THREE.PointLight(0xffd9b0, 18, 9, 2);
+        fill.position.set(x, y, z);
+        scene.add(fill);
+    }
 
     // Cold moonlight through the window
     const moonlight = new THREE.PointLight(
