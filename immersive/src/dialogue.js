@@ -1,3 +1,4 @@
+import { watchVoice } from './voice-lines.js';
 export function createDialogue(camera, player, cast, story) {
     const prompt = document.querySelector('#interaction');
     const objective = document.querySelector('#objective');
@@ -54,6 +55,7 @@ export function createDialogue(camera, player, cast, story) {
     `;
 
     document.body.appendChild(panel);
+    watchVoice(panel, true);
 
     let active = false;
     let nearby = null;

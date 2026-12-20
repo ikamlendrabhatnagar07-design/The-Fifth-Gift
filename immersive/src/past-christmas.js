@@ -1,3 +1,4 @@
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -39,6 +40,7 @@ export function createPastChristmas({
         'text-shadow:0 2px 8px black;z-index:235;'+
         'pointer-events:none';
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
     const memoryMood=document.createElement('div');
 

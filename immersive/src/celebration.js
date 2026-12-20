@@ -1,3 +1,4 @@
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 
 export function createCelebration({camera,player,cast,scene,avani,sound}) {
@@ -32,6 +33,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         'text-shadow:0 2px 6px black;z-index:80';
     subtitle.hidden=true;
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
     const fade=document.createElement('div');
     fade.style.cssText=

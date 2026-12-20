@@ -1,3 +1,4 @@
+import { watchVoice } from './voice-lines.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -55,6 +56,7 @@ export function createAffairMemory(renderer){
          font:21px/1.4 Georgia,serif;letter-spacing:.02em;
          text-shadow:0 2px 8px black;opacity:0;`,'255'
     );
+    watchVoice(caption, false);
     const hint=layer(
         `bottom:3%;right:3%;color:#eee4da;opacity:.35;
          font:12px system-ui,sans-serif;letter-spacing:.08em;`,'255'

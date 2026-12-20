@@ -1,3 +1,4 @@
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 
 import devVoice from '../../web/assets/dev-voice.m4a';
@@ -59,6 +60,7 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
     `;
 
     document.body.appendChild(panel);
+    watchVoice(panel, true);
 
     function playAudio(file) {
         if(voice) voice.pause();
