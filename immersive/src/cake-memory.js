@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
+import { taraLine, taraBusy, stopTara, pauseTara } from './tara-voice.js';
 import {castCafe} from './cafe-actors.js';
 import {terrace} from './cafe-terrace.js';
 import {createLens,compose} from './cafe-lens.js';
@@ -209,6 +210,7 @@ export function createCakeMemory({scene,camera,renderer,opening,sound,player,pre
     function render(dt){
         if(!active)return;
         const running=player.controls.isLocked&&!document.hidden;
+        pauseTara('cafe', !running);
         if(amb&&amb.paused===running){if(running)amb.play().catch(()=>{});else amb.pause()}
         if(!running){talk.panel.hidden=true;if(amb)amb.pause();if(room)room.gain.value=0;sound.setCabinLevel(0);date.style.opacity=wash.style.opacity=0;return}
         clock+=Math.min(dt,.1);
@@ -362,9 +364,10 @@ function conversation(){
         if(!choices){
             if(speaker==='Avani')reveal(line.length);
             avaniLine('cafe',speaker,line);
+            taraLine('cafe',speaker,line);
         }
     }
-    function reset(){i=-1;answers=[];reply=null;choices=null;panel.hidden=true}
+    function reset(){stopTara('cafe');i=-1;answers=[];reply=null;choices=null;panel.hidden=true}
     reset();
     return {panel,reset,get index(){return i},get choosing(){return !!choices},get speaker(){return speaker},get age(){return age},
         tick(dt){if(i<0){i=0;show()}panel.hidden=false;age+=dt;if(!choices && speaker!=='Avani')reveal(Math.min(line.length,Math.floor(age*34)))},
@@ -378,6 +381,7 @@ function conversation(){
                 reply=[['Avani',text],['Tara',response]];
             }else if(code==='KeyE'||code==='Enter'){
                 if(shown<line.length){reveal(line.length);age=Math.max(age,line.length/34);return}
+                if(taraBusy('cafe'))return;
                 if(reply){reply.shift();if(!reply.length){reply=null;i++}}
                 else i++;
                 if(i===beats.length){i--;panel.hidden=true;return answers.slice()}

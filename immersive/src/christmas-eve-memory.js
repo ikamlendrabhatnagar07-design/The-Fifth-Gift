@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
+import { taraLine, taraCaption, taraBusy, stopTara } from './tara-voice.js';
 import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -646,6 +647,7 @@ export function createChristmasEveMemory({
             subtitle.textContent=
                 speaker?speaker+': '+text:'';
 
+            taraLine('confront', speaker, text);
             taraPose(pose);
 
             if(pose==='walk'){
@@ -707,7 +709,7 @@ export function createChristmasEveMemory({
             desired,Math.min(1,dt*2.8)
         );
 
-        if(confrontationTime>=duration && !avaniBusy('confront')){
+        if(confrontationTime>=duration && !avaniBusy('confront') && !taraBusy('confront')){
             confrontationIndex++;
             confrontationTime=0;
         }
@@ -863,7 +865,13 @@ export function createChristmasEveMemory({
     }
 
     function updateRage(dt){
-        rageTime += avaniStep('confront', rageTime, dt, [5, 12, 19]);
+        // Hold only the next cut if the line is still playing.
+        let step = avaniStep('confront', rageTime, dt, [5, 12, 19]);
+        if(taraBusy('confront')){
+            const next = rageDialogue.find(([start]) => start > rageTime);
+            if(next)step = Math.min(step, Math.max(0, next[0] - rageTime - .00001));
+        }
+        rageTime += step;
 
         const strength=Math.min(
             1,.15+rageTime*.045
@@ -901,7 +909,10 @@ export function createChristmasEveMemory({
                 if(rageTime>=time)text=line;
             }
 
-            subtitle.textContent=text;
+            if(subtitle.textContent !== text){
+                subtitle.textContent=text;
+                taraCaption('confront', text);
+            }
 
             taraPose(
                 text.startsWith('Tara:')
@@ -1192,6 +1203,7 @@ export function createChristmasEveMemory({
 
         subtitle.textContent=
             'Tara: Avani… what are you doing?';
+        taraCaption('confront', subtitle.textContent);
 
         taraPose('talk');
     }
@@ -1218,7 +1230,7 @@ export function createChristmasEveMemory({
         objective.hidden=false;
         objective.textContent='Approach Tara';
 
-        if(distance<1.8){
+        if(distance<1.8 && !taraBusy('confront')){
             stage='final-choice';
 
             player.resetMovement();
@@ -2699,6 +2711,7 @@ export function createChristmasEveMemory({
     }
 
     function release(){
+        stopTara('confront');
         active=false;
         stage='released';
 
