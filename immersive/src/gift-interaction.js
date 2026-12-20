@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniAfter } from './avani-voice.js';
 import * as THREE from 'three';
 import {createClothGift} from './cloth-gift.js';
 
@@ -99,6 +100,7 @@ export function createGiftInteraction(scene, camera, player, story, childhood) {
             player.controls.lock();
 
             const reaction=document.createElement('div');
+    watchAvani(reaction,'gift');
             reaction.style.cssText=`
                 position:fixed;
                 bottom:12%;
@@ -116,10 +118,10 @@ export function createGiftInteraction(scene, camera, player, story, childhood) {
                 "Tara's scarf! I can't believe Isha found it!";
             document.body.appendChild(reaction);
 
-            setTimeout(()=>{
+            avaniAfter('gift',3500,()=>{
                 reaction.style.opacity='0';
                 setTimeout(()=>reaction.remove(),800);
-            },3500);
+            });
         }
     });
     player.controls.addEventListener('unlock', () => { if(!active) visible(false); });

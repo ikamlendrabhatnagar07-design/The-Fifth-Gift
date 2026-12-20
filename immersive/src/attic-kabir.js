@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
 import * as THREE from 'three';
 import { ATTIC_HATCH as H } from './attic-layout.js';
 
@@ -61,6 +62,7 @@ export function createAtticKabir(camera,player,cast,investigation,hatch,sound){
     function showLine(){
 
         const [speaker,text]=lines[index];
+        avaniLine('attic',speaker,text);
 
         cast.playKabir(
             speaker==='Kabir'
@@ -96,6 +98,7 @@ export function createAtticKabir(camera,player,cast,investigation,hatch,sound){
         e.preventDefault();
         e.stopImmediatePropagation();
 
+        if(avaniBusy('attic'))return;
         index++;
 
         if(index<lines.length){
@@ -167,7 +170,7 @@ export function createAtticKabir(camera,player,cast,investigation,hatch,sound){
 
         if(phase==='waiting'){
 
-            if(elapsed<4.5)return;
+            if(elapsed<4.5||avaniBusy('attic'))return;
 
             npc=cast.characters.kabir;
             if(!npc)return;

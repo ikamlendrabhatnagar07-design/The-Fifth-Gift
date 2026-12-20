@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
 import * as THREE from 'three';
 import { LAYOUT } from './layout-config.js';
 
@@ -47,6 +48,7 @@ export function createDevConfrontation({
 
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'dev');
 
     subtitle.style.cssText=`
         position:fixed;
@@ -249,7 +251,7 @@ export function createDevConfrontation({
 
             elapsed+=dt;
 
-            if(elapsed>=line[2]){
+            if(elapsed>=line[2] && !avaniBusy('dev')){
 
                 elapsed=0;
                 index++;

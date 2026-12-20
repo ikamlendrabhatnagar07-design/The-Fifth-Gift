@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import { dressBride, dressGroom } from './wedding-outfits.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -332,6 +333,7 @@ export function createOriginMemory(renderer,camera){
     document.body.appendChild(overlay);
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'wedding');
 
     subtitle.style.cssText=`
         position:fixed;
@@ -503,7 +505,7 @@ export function createOriginMemory(renderer,camera){
             from:[.65,1.45,1.1],
             to:[.85,1.35,1.2],
             look:[1.65,1.25,2],
-            text:"Even Kabir loved her. But she chose Dev."
+            text:"Even Kabir loved Tara, but she chose Dev."
         },
         {
             start:23,end:29,
@@ -519,7 +521,7 @@ export function createOriginMemory(renderer,camera){
         if(!active)return false;
         if(!ready)return true;
 
-        elapsed+=Math.min(dt,.05);
+        elapsed += avaniStep('wedding', elapsed, Math.min(dt,.05), shots.map(s=>s.end));
 
         weddingMusic.volume=.04*Math.max(
             0,Math.min(1,elapsed/3,(29-elapsed)/3)

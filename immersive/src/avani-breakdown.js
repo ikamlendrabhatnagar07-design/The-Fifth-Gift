@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 export function createAvaniBreakdown({
     camera,player,renderer,tearEffect,objective,crosshair
 }){
@@ -65,6 +66,7 @@ export function createAvaniBreakdown({
     document.body.appendChild(darkness);
 
     const thought=document.createElement('div');
+    watchAvani(thought,'breakdown');
 
     thought.style.cssText=`
         position:fixed;
@@ -119,7 +121,8 @@ export function createAvaniBreakdown({
 
         dt=Math.min(dt,.05);
 
-        elapsed+=dt;
+        elapsed+=phase==='crisis'
+            ? avaniStep('breakdown',elapsed,dt,guiltLines.map((_,i)=>(i+1)*2.8)) : dt;
         clock+=dt;
 
         const targetVolume=

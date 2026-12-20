@@ -31,10 +31,11 @@ let loading=null;
 let buffers=null;
 let debugInstalled=false;
 
-const voiceFiles=import.meta.glob(
-    './audio/hospital-*.m4a',
-    {eager:true,query:'?url',import:'default'}
-);
+const voiceFiles={
+    "Avani-Dev": new URL("./audio/voices/avani/hospital-avani-dev.wav",import.meta.url).href,
+    "Avani-Kabir": new URL("./audio/voices/avani/hospital-avani-kabir.wav",import.meta.url).href,
+    "Avani-Isha": new URL("./audio/voices/avani/hospital-avani-isha.wav",import.meta.url).href,
+};
 
 const windURL=new URL(
     '../../web/assets/audio/sfx/winter-wind.mp3',
@@ -217,13 +218,8 @@ result.heartbeat=heartbeatBuffer(ctx);
 
             ...dialogue.map(async([name])=>{
 
-                const key=
-                    './audio/hospital-'+
-                    name.toLowerCase()+'.m4a';
-
-                result[name]=await decode(
-                    ctx,voiceFiles[key],key
-                );
+                const url=voiceFiles[name];
+                result[name]=url ? await decode(ctx,url,name) : null;
             }),
 
             (async()=>{
@@ -251,6 +247,26 @@ export async function startHospitalSound(){
     const b=await preloadHospitalSound();
 
     const start=ctx.currentTime+.12;
+    // Resolve the real schedule after decoding. Warp only voiced intervals.
+    // Existing camera cues, eye animation and subtitle markers share this clock.
+    let extra=0;
+    const schedule=dialogue.map(([name,at,end,pan])=>{
+        const basic=end-at;
+        const duration=Math.max(basic,C.voices ? (b[name]?.duration||0) : 0);
+        const from=at+extra;
+        extra+=duration-basic;
+        return {name,at,end,pan,from,duration};
+    });
+    function sceneTime(real){
+        let offset=0;
+        for(const s of schedule){
+            if(real<s.from)break;
+            if(real<s.from+s.duration)
+                return s.at+(real-s.from)*(s.end-s.at)/s.duration;
+            offset+=s.duration-(s.end-s.at);
+        }
+        return real-offset;
+    }
 
     const master=ctx.createGain();
 
@@ -260,9 +276,9 @@ export async function startHospitalSound(){
     const medical=ctx.createGain();
 
     medical.gain.setValueAtTime(1,start);
-    medical.gain.setValueAtTime(1,start+20.6);
+    medical.gain.setValueAtTime(1,start+20.6+extra);
     medical.gain.linearRampToValueAtTime(
-        0,start+21.4
+        0,start+21.4+extra
     );
 
     medical.connect(master);
@@ -355,7 +371,7 @@ export async function startHospitalSound(){
             play(
                 'Original hospital soundtrack',
                 b.originalHospital,
-                0,21.4,1,medical,0,true
+                0,21.4+extra,1,medical,0,true
             );
         }
     }
@@ -363,14 +379,14 @@ export async function startHospitalSound(){
     if(C.roomTone){
 
         play(
-            'Hospital room',b.room,0,21.4,
+            'Hospital room',b.room,0,21.4+extra,
             C.roomToneVolume,filter,0,true
         );
     }
 
     if(C.ivDrip){
 
-        for(let t=3.1;t<20;t+=2.7){
+        for(let t=3.1;t<20+extra;t+=2.7){
 
             play(
                 'IV drip',b.drip,t,.16,
@@ -382,17 +398,17 @@ export async function startHospitalSound(){
     if(C.corridorMurmur){
 
         play(
-            'Corridor ambience',b.corridor,2,18.6,
+            'Corridor ambience',b.corridor,2,18.6+extra,
             C.corridorVolume,filter,.55,true
         );
     }
 
     if(C.voices){
 
-        for(const [name,at,end,pan] of dialogue){
+        for(const {name,from,duration,pan} of schedule){
 
             play(
-                name,b[name],at,end-at,
+                name,b[name],from,duration,
                 C.voiceVolume,filter,pan
             );
         }
@@ -401,7 +417,7 @@ export async function startHospitalSound(){
     if(C.winterWind){
 
         play(
-            'Winter wind',b.wind,21.7,.9,
+            'Winter wind',b.wind,21.7+extra,.9,
             C.windVolume,master,0,true
         );
     }
@@ -409,7 +425,7 @@ export async function startHospitalSound(){
     if(C.bedroomRoomTone){
 
         play(
-            'Cold bedroom tone',b.room,21.7,.9,
+            'Cold bedroom tone',b.room,21.7+extra,.9,
             C.bedroomToneVolume,master,0,true
         );
     }
@@ -447,7 +463,7 @@ export async function startHospitalSound(){
     }
 
     return {
-        elapsed:()=>ctx.currentTime-start,
+        elapsed:()=>sceneTime(ctx.currentTime-start),
         stop,
         context:ctx
     };

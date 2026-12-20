@@ -1,4 +1,5 @@
-﻿import * as THREE from 'three';
+import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
+import * as THREE from 'three';
 import { renderBurnedPage } from './burned-page-renderer.js';
 import { burnedEntries, postJournalThoughts } from './burned-entries.js';
 import { loadLeatherJournal } from './leather-journal.js';
@@ -206,6 +207,7 @@ export function createBurnedJournalReader({
     }
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'journal');
     subtitle.style.cssText=`
         position:fixed;bottom:8%;left:10%;width:80%;
         text-align:center;color:#e9dfce;
@@ -537,7 +539,7 @@ export function createBurnedJournalReader({
                 changePhase('thoughts');
             }
 
-            if(phase==='thoughts'&&elapsed>4.5){
+            if(phase==='thoughts'&&elapsed>4.5&&!avaniBusy('journal')){
                 thoughtIndex++;
 
                 if(thoughtIndex>=postJournalThoughts.length){

@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniAfter, stopAvani } from './avani-voice.js';
 import * as THREE from 'three';
 
 import devVoice from '../../web/assets/dev-voice.m4a';
@@ -174,10 +175,11 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
                     ${text}</p>`;
             }
 
-            conversationTimer=setTimeout(next,duration);
+            avaniLine('scarf',name,text);
+            conversationTimer=avaniAfter('scarf',duration,next);
         }
 
-        next();
+        conversationTimer=avaniAfter('gift',0,next);
     }
 
     function begin(npc) {
@@ -243,7 +245,9 @@ export function createInvestigation(camera, player, cast, story, journal, scene,
 
     function finish(collect = true) {
         cast.clearAttention();
-        clearTimeout(conversationTimer);
+        conversationTimer?.();
+        conversationTimer=null;
+        stopAvani('scarf');
 
         if(scarfConversation) {
             cast.playIsha(

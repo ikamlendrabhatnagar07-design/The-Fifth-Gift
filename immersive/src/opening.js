@@ -10,6 +10,8 @@ export function createOpening() {
     
     music.volume = 0.12;
     music.loop = true;
+    const avaniNarration=new Audio(new URL('./audio/voices/avani/opening.wav',import.meta.url).href);
+    avaniNarration.volume=.85;
 
     const story = window.GIFT_STORY.scenes.gift;
 
@@ -54,6 +56,7 @@ export function createOpening() {
         overlay.hidden = true;
         music.pause();
         music.currentTime = 0;
+        avaniNarration.pause();avaniNarration.currentTime=0;
 
         if (callback) callback();
     });
@@ -76,6 +79,7 @@ export function createOpening() {
             callback = onComplete;
 
             overlay.hidden = false;
+            avaniNarration.currentTime=0;avaniNarration.play().catch(console.warn);
             if(active && !atticMuted) music.play().catch(() => {});
             
         },

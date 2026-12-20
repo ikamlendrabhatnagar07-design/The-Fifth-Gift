@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -33,6 +34,7 @@ export function createPastChristmas({
     document.body.appendChild(fade);
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'past');
     subtitle.style.cssText=
         'position:fixed;bottom:10%;left:10%;width:80%;'+
         'text-align:center;color:#fff2df;font:21px Georgia;'+
@@ -372,7 +374,7 @@ export function createPastChristmas({
 
         e.stopImmediatePropagation();
 
-        if(stage==='calendar' &&
+        if(stage==='calendar' && !avaniBusy('past') &&
             camera.position.distanceTo(calendar.position)<2){
 
             inspected=true;
@@ -386,9 +388,9 @@ export function createPastChristmas({
 
     const realisationLines=[
         [3,6.5,"I missed her."],
-        [7.5,12,"Ever since she got married, everything had changed."],
+        [7.5,12,"Ever since she got married, everything has changed."],
         [13,18,"I wanted my Tara back. The way we used to be."],
-        [19,25,"And I knew she'd come back to me if things fell apart between them."],
+        [19,25,"And I knew she'd come back to me if things fall apart between them."],
         [27,30.5,"So I called him."]
     ];
 
@@ -411,7 +413,7 @@ export function createPastChristmas({
     }
 
     function updateRealisation(dt){
-        realisationTime+=dt;
+        realisationTime += avaniStep('past', realisationTime, dt, realisationLines.map(l=>l[1]));
 
         fade.style.opacity=Math.min(
             1,realisationTime/2.5
@@ -448,6 +450,22 @@ export function createPastChristmas({
         }
     }
 
+
+    // Recover pointer lock during interactive memory stages.
+    window.addEventListener('click', () => {
+        if (!active || !ready) return;
+
+        if (!['discovery','calendar','gathering'].includes(stage))
+            return;
+
+        player.controls.enabled = true;
+        player.controls.pointerSpeed = 1;
+
+        if (!player.controls.isLocked) {
+            player.controls.lock();
+        }
+    });
+
     function update(dt){
         if(!active||!ready)return;
 
@@ -475,8 +493,12 @@ export function createPastChristmas({
                 subtitle.textContent='Avani: Where... where am I?';
             }
 
-            if(elapsed>5){
+            if(elapsed>5 && !avaniBusy('past')){
                 stage='discovery';
+
+                player.controls.enabled=true;
+                player.controls.pointerSpeed=1;
+                player.resetMovement();
                 timer=0;
                 objective.hidden=false;
                 crosshair.hidden=false;
@@ -503,7 +525,7 @@ export function createPastChristmas({
         }
 
         else if(stage==='calendar'){
-            if(timer>4)subtitle.textContent='';
+            if(timer>4 && !avaniBusy('past'))subtitle.textContent='';
 
             objective.textContent=
                 camera.position.distanceTo(calendar.position)<2
@@ -512,9 +534,9 @@ export function createPastChristmas({
         }
 
         else if(stage==='gathering'){
-            if(timer>4)subtitle.textContent='';
+            if(timer>4 && !avaniBusy('past'))subtitle.textContent='';
 
-            if(inspected && timer>4 &&
+            if(inspected && timer>4 && !avaniBusy('past') &&
                 camera.position.distanceTo(
                     actors.tara.root.position
                 )<3.8){
@@ -529,7 +551,7 @@ export function createPastChristmas({
         else if(stage==='conversation'){
             const line=lines[lineIndex];
 
-            if(timer>=line[2]){
+            if(timer>=line[2] && !avaniBusy('past')){
                 timer=0;
                 lineIndex++;
 

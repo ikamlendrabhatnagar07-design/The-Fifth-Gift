@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
 import {castCafe} from './cafe-actors.js';
 import {terrace} from './cafe-terrace.js';
 import {createLens,compose} from './cafe-lens.js';
@@ -226,7 +227,7 @@ export function createCakeMemory({scene,camera,renderer,opening,sound,player,pre
         view.aspect=camera.aspect;
         if(leaving){
             date.hidden=true;date.style.opacity=0;
-            const last=leaving;leaving+=dt;
+            const last=leaving;leaving += avaniStep('cafe', leaving, dt, [15.5]);
             const fade=ease((leaving-2.5)/1.24);
             if(amb)amb.volume=.145*(1-fade);
             if(room)room.gain.value=0;
@@ -261,6 +262,7 @@ export function createCakeMemory({scene,camera,renderer,opening,sound,player,pre
                     if(talk.panel.dataset.returnLine!==text){
                         talk.panel.dataset.returnLine=text;
                         talk.panel.innerHTML='<div style="font:12px system-ui;letter-spacing:4px;color:#dfba86;margin-bottom:9px">'+(speaking?'ISHA':'AVANI')+'</div>'+text;
+                        avaniLine('cafe',speaking?'Isha':'Avani',text);
                     }
                 }
                 view.quaternion.setFromUnitVectors(V(0,0,-1),a);
@@ -357,13 +359,17 @@ function conversation(){
         const body=choices?line.map(([title,text],n)=>'<div style="text-align:left;border-top:1px solid #ffffff24;padding:9px 0"><span style="color:#e5bf87">'+(n+1)+'　'+title+'</span>　'+text+'</div>').join(''):'<div data-line style="min-height:1.5em"></div>';
         panel.innerHTML='<div style="font:12px system-ui;letter-spacing:4px;color:#dfba86;margin-bottom:9px">'+speaker.toUpperCase()+'</div>'+body+'<div style="font:12px system-ui;color:#d8c8b2;margin-top:10px">'+(choices?'CHOOSE  1  /  2  /  3':'E  ·  '+(i===beats.length-1?'Return to Christmas':'Continue'))+'</div>';
         text=panel.querySelector("[data-line]");shown=0;panel.hidden=false;
+        if(!choices){
+            if(speaker==='Avani')reveal(line.length);
+            avaniLine('cafe',speaker,line);
+        }
     }
     function reset(){i=-1;answers=[];reply=null;choices=null;panel.hidden=true}
     reset();
     return {panel,reset,get index(){return i},get choosing(){return !!choices},get speaker(){return speaker},get age(){return age},
-        tick(dt){if(i<0){i=0;show()}panel.hidden=false;age+=dt;if(!choices)reveal(Math.min(line.length,Math.floor(age*34)))},
+        tick(dt){if(i<0){i=0;show()}panel.hidden=false;age+=dt;if(!choices && speaker!=='Avani')reveal(Math.min(line.length,Math.floor(age*34)))},
         input(code){
-            if(i<0||age<.16)return;
+            if(i<0||age<.16||avaniBusy('cafe'))return;
             if(choices){
                 const n=Number(code.replace(/^(Digit|Numpad)/,''))-1;
                 if(!choices[n])return;

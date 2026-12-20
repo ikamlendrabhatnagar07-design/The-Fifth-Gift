@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy, avaniAfter, stopAvani } from './avani-voice.js';
 export function createDialogue(camera, player, cast, story) {
     const prompt = document.querySelector('#interaction');
     const objective = document.querySelector('#objective');
@@ -103,11 +104,9 @@ export function createDialogue(camera, player, cast, story) {
             </small>
         `;
 
+        avaniLine('dialogue',name,text);
         if(groupActive) {
-            timer = setTimeout(
-                next,
-                Math.max(2200,text.length * 65)
-            );
+            timer = avaniAfter('dialogue', Math.max(2200,text.length * 65), next);
         }
     }
 
@@ -130,7 +129,8 @@ export function createDialogue(camera, player, cast, story) {
     }
 
     function next() {
-        clearTimeout(timer);
+        if(avaniBusy('dialogue'))return;
+        timer?.(); timer=null;
 
         index++;
 
@@ -209,7 +209,8 @@ export function createDialogue(camera, player, cast, story) {
     });
 
     player.controls.addEventListener('unlock', () => {
-        clearTimeout(timer);
+        stopAvani('dialogue');
+        timer?.(); timer=null;
         panel.hidden = true;
     });
 

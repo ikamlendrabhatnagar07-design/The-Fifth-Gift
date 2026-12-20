@@ -1,3 +1,4 @@
+// TFG celebration preview and cake fix v1
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import * as THREE from 'three';
@@ -258,10 +259,43 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
 
     const gold=material(0xd5ad57,.4,.5);
 
+
+    // A loading error must not block the dialogue, fridge or cafe transition.
+    const spareCake = new THREE.Group();
+    spareCake.name='Chocolate and strawberry cake (backup)';
+    const sponge=material(0x50271e,.86);
+    const icing=material(0x34140f,.34);
+    const cream=material(0xffefdc,.64);
+    const berry=material(0xb7212b,.4);
+    const leaf=material(0x446728,.7);
+    const plate=material(0xf3e6ca,.28);
+    cyl(spareCake,.232,.214,.011,0,.006,0,plate,48);
+    cyl(spareCake,.22,.22,.004,0,.014,0,gold,48);
+    cyl(spareCake,.198,.198,.112,0,.073,0,sponge,48);
+    cyl(spareCake,.2,.2,.012,0,.073,0,cream,48);
+    cyl(spareCake,.199,.201,.016,0,.13,0,icing,48);
+    for(let i=0;i<12;i++){
+        const a=i*Math.PI/6;
+        const x=.156*Math.cos(a),z=.156*Math.sin(a);
+        const swirl=ball(spareCake,.025,x,.148,z,cream);
+        swirl.scale.y=.79;
+        if(i%2===0){
+            const fruit=ball(spareCake,.019,x,.174,z,berry);
+            fruit.scale.y=1.32;
+            fruit.rotation.z=.27;
+            ball(spareCake,.01,x-.005,.196,z,leaf).scale.set(1.35,.4,.78);
+        }
+    }
+    cake.add(spareCake);
+    cake.userData.source='backup';
+    const foodRoot=(import.meta.env.DEV && new URL(import.meta.url).pathname.startsWith('/immersive/src/'))
+        ? '/immersive/public/assets/food/'
+        : import.meta.env.BASE_URL+'assets/food/';
+
     const cakeLoader=new GLTFLoader();
 
     cakeLoader.load(
-        '/assets/food/strawberry_chocolate_cake/cake.gltf',
+        foodRoot+'strawberry_chocolate_cake/cake.gltf',
         gltf=>{
             const model=gltf.scene;
 
@@ -270,6 +304,11 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
             const bounds=new THREE.Box3().setFromObject(model);
             const size=bounds.getSize(new THREE.Vector3());
 
+            if(!(size.y>0 && Math.max(size.x,size.z)>0) ||
+               !Number.isFinite(size.x+size.y+size.z)){
+                console.warn('Invalid cake dimensions. Keeping the backup cake.');
+                return;
+            }
             const scale=Math.min(
                 .46/Math.max(size.x,size.z),
                 .30/size.y
@@ -292,11 +331,20 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
                 }
             });
 
+            cake.remove(spareCake);
+            const usedMaterials=new Set();
+            spareCake.traverse(part=>{
+                if(!part.isMesh)return;
+                part.geometry.dispose();
+                if(part.material!==gold)usedMaterials.add(part.material);
+            });
+            for(const m of usedMaterials)m.dispose();
             cake.add(model);
+            cake.userData.source='original';
             console.log('Realistic Christmas cake loaded');
         },
         undefined,
-        error=>console.error('Cake loading failed:',error)
+        error=>console.warn('Cake model unavailable. Using the backup cake.',error)
     );
 
     // Cached realistic refrigerator assets
@@ -306,7 +354,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     function loadFood(asset){
         if(!foodCache.has(asset)){
             foodCache.set(asset,cakeLoader.loadAsync(
-                '/assets/food/'+asset+'/model.gltf'
+                foodRoot+asset+'/model.gltf'
             ));
         }
         return foodCache.get(asset);
@@ -475,11 +523,11 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
         }
     };
 
-    function animateFridge(){
+    function animateFridge(dt){
         const target=fridgeOpen?1.65:0;
 
         fridgeDoor.rotation.y=THREE.MathUtils.lerp(
-            fridgeDoor.rotation.y,target,.09
+            fridgeDoor.rotation.y,target,1-Math.exp(-5.7*(dt??1/60))
         );
 
         const visible=fridgeDoor.rotation.y>.12;
@@ -966,7 +1014,7 @@ export function buildCabinRooms(scene,renderer,camera,getControls) {
     }
 
     function update(dt){
-            animateFridge();
+            animateFridge(dt);
         updateBedroomDoor(dt);
         if(getControls().isLocked){
             ray.setFromCamera(center,camera);ray.far=2.3;

@@ -1,3 +1,9 @@
+import {
+    avaniLine as reflectionVoice,
+    avaniAfter as reflectionAfter
+} from './avani-voice.js';
+
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -55,6 +61,7 @@ export function createAffairMemory(renderer){
          font:21px/1.4 Georgia,serif;letter-spacing:.02em;
          text-shadow:0 2px 8px black;opacity:0;`,'255'
     );
+    watchAvani(caption,'affair');
     const hint=layer(
         `bottom:3%;right:3%;color:#eee4da;opacity:.35;
          font:12px system-ui,sans-serif;letter-spacing:.08em;`,'255'
@@ -920,14 +927,14 @@ export function createAffairMemory(renderer){
 
         renderer.render(world,camera);
 
-        if(!waiting&&line&&hotelAge>=line.duration){
+        if(!waiting&&line&&hotelAge>=line.duration && !avaniBusy('affair')){
             hotelStep++;
             showHotelStep();
         }
     }
 
     /* ---------- lifecycle ---------- */
-    function finish(){
+    function finish(reflectionOnly=false){
         if(finished)return;
         finished=true;
         overlay.style.opacity=1;
@@ -992,6 +999,12 @@ export function createAffairMemory(renderer){
             if(index>=thoughts.length){
                 setTimeout(()=>{
                     reflection.remove();
+
+                    if(reflectionOnly){
+                        location.reload();
+                        return;
+                    }
+
                     window.dispatchEvent(
                         new Event('affair-memory-complete')
                     );
@@ -1006,10 +1019,16 @@ export function createAffairMemory(renderer){
                 thought.style.opacity=1;
             });
 
-            setTimeout(()=>{
+            reflectionVoice(
+                'reflection',
+                'Present Avani',
+                line
+            );
+
+            reflectionAfter('reflection',2800,()=>{
                 thought.style.opacity=0;
                 setTimeout(nextThought,1300);
-            },Math.max(2800,line.length*45));
+            });
         }
 
         setTimeout(nextThought,1500);
@@ -1029,6 +1048,14 @@ export function createAffairMemory(renderer){
             finish();
         }
     }
+
+    window.addEventListener(
+        'preview-avani-reflection',
+        ()=>{
+            finished=false;
+            finish(true);
+        }
+    );
 
     async function begin(){
         if(active)return;
@@ -1077,7 +1104,7 @@ export function createAffairMemory(renderer){
             return;
         }
 
-        time+=dt;
+        time += avaniStep('affair', time, dt, shots.map(s=>s.end));
 
         // music fade
         const fadeIn=Math.min(1,time/2);
@@ -1132,7 +1159,7 @@ export function createAffairMemory(renderer){
         // fades
         overlay.style.opacity=Math.max(0,1-age/.9,1-remaining/.9);
         caption.style.opacity=s.text
-            ? Math.min(1,age/.7,remaining/.7)
+            ? (avaniBusy('affair') ? 1 : Math.min(1,(age+.1)/.7,remaining/.7))
             : 0;
 
         // lamp flicker + dust

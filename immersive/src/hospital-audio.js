@@ -1,4 +1,4 @@
-﻿export function createHospitalAudio(ctx){
+export function createHospitalAudio(ctx){
 
     const bus=ctx.createGain();
     const filter=ctx.createBiquadFilter();
@@ -18,7 +18,8 @@
     );
 
     async function voice(name,at){
-        const path=voices[
+        const avaniHospital=import.meta.glob('./audio/voices/avani/hospital-*.wav',{eager:true,query:'?url',import:'default'});
+        const path=avaniHospital['./audio/voices/avani/hospital-'+name.toLowerCase()+'.wav'] || voices[
             './audio/hospital-'+name.toLowerCase()+'.m4a'
         ];
 

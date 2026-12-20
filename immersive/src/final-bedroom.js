@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createFinalBedroom({
@@ -50,6 +51,7 @@ export function createFinalBedroom({
 
     const fade = overlay.querySelector('.final-fade');
     const subtitle = overlay.querySelector('.final-subtitle');
+    watchAvani(subtitle,'final');
 
     const lines = [
         [7, 11, "All this time, I wanted to know what happened to her."],
@@ -91,7 +93,7 @@ export function createFinalBedroom({
     function update(dt) {
         if (!active) return camera;
 
-        elapsed += Math.min(dt, .05);
+        elapsed += avaniStep('final', elapsed, Math.min(dt, .05), lines.map(l=>l[1]));
 
         player.resetMovement();
 

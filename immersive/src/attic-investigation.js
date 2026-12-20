@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniAfter } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createAtticInvestigation(
@@ -461,6 +462,7 @@ export function createAtticInvestigation(
 
 
         selected=item;
+        watchAvaniOnce(panel.querySelector('#attic-item-thought'),'attic');
         active=true;
 
         rx=ry=0;
@@ -961,6 +963,7 @@ export function createAtticInvestigation(
             letterRead=true;
 
             const thought=document.createElement('div');
+    watchAvani(thought,'attic');
 
             thought.style.cssText=`
                 position:fixed;
@@ -980,7 +983,7 @@ export function createAtticInvestigation(
 
             document.body.appendChild(thought);
 
-            setTimeout(()=>thought.remove(),4500);
+            avaniAfter('attic',4500,()=>thought.remove());
 
             window.dispatchEvent(
                 new CustomEvent('attic-letter-read')

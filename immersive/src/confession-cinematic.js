@@ -1,3 +1,4 @@
+import { avaniPlay, avaniStep, stopAvani } from './avani-voice.js';
 
 import * as THREE from 'three';
 
@@ -8,7 +9,7 @@ export function createConfessionCinematic({
     view.layers.enable(1);
 
     let active = false;
-    let startedAt = 0;
+    let startedAt = 0, storyTime = 0;
     let callback;
     let car;
     let audio, oscillator, gain;
@@ -71,7 +72,7 @@ export function createConfessionCinematic({
     music.volume = 0;
 
     const voice = new Audio(
-        '/assets/original/confession-avani.m4a'
+        new URL('./audio/voices/avani/confession-avani.wav',import.meta.url).href
     );
     voice.volume = .85;
 
@@ -215,6 +216,7 @@ export function createConfessionCinematic({
         active = true;
         callback = done;
         startedAt = performance.now();
+        storyTime=0;
 
         voiceStarted = false;
         operatorStarted = false;
@@ -243,7 +245,11 @@ export function createConfessionCinematic({
     function update(dt) {
         if(!active) return camera;
 
-        const t = (performance.now()-startedAt)/1000;
+        const now=performance.now();
+        const delta=Math.min(.15,Math.max(0,(now-startedAt)/1000));
+        startedAt=now;
+        storyTime+=avaniStep('confession',storyTime,delta,[10]);
+        const t=storyTime;
 
         updateAudio(t);
 
@@ -261,7 +267,7 @@ export function createConfessionCinematic({
                 if(!voiceStarted) {
                     voiceStarted = true;
                     voice.currentTime = 0;
-                    voice.play().catch(()=>{});
+                    avaniPlay('confession','confession-avani.wav',voice);
                 }
             } else {
                 subtitle.textContent = '';
@@ -331,6 +337,7 @@ export function createConfessionCinematic({
         active = false;
 
         music.pause();
+        stopAvani('confession');
         voice.pause();
         operator.pause();
 

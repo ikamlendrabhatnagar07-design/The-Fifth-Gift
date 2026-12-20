@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import taraFile from './characters/tara-animated.glb?url';
@@ -21,6 +22,7 @@ export function createChristmasEveMemory({
     document.body.appendChild(overlay);
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'confront');
     subtitle.style.cssText=`
         position:fixed;bottom:12%;left:10%;right:10%;
         text-align:center;color:white;z-index:291;
@@ -703,7 +705,7 @@ export function createChristmasEveMemory({
             desired,Math.min(1,dt*2.8)
         );
 
-        if(confrontationTime>=duration){
+        if(confrontationTime>=duration && !avaniBusy('confront')){
             confrontationIndex++;
             confrontationTime=0;
         }
@@ -859,7 +861,7 @@ export function createChristmasEveMemory({
     }
 
     function updateRage(dt){
-        rageTime+=dt;
+        rageTime += avaniStep('confront', rageTime, dt, [5, 12, 19]);
 
         const strength=Math.min(
             1,.15+rageTime*.045
@@ -1232,7 +1234,7 @@ export function createChristmasEveMemory({
 
     function triggerBlackout(){
 
-        aftermathMusic.volume=.65;
+        aftermathMusic.volume=.15;
         aftermathMusic.loop=true;
 
         aftermathMusic.play().then(()=>{
@@ -1397,6 +1399,7 @@ export function createChristmasEveMemory({
 
 
     let aftermathTime=0;
+    let aftermathVoiceHold=0;
 
     const outdoorStorage=new THREE.Group();
     outdoorStorage.name='Outdoor maintenance storage';
@@ -1485,7 +1488,7 @@ export function createChristmasEveMemory({
         }
 
         aftermathMusic.volume=Math.min(
-            .8,aftermathMusic.volume+dt*.25
+            .15,aftermathMusic.volume+dt*.08
         );
     }
 
@@ -1558,7 +1561,20 @@ export function createChristmasEveMemory({
     function updateNextAftermath(dt){
         updateAftermathMusic(dt);
 
-        aftermathTime+=dt;
+        const voiceStep = avaniStep(
+            'confront', aftermathTime, dt,
+            [13, 17, 31, 47]
+        );
+
+        if(voiceStep < 0.0001 && dt > 0){
+            aftermathVoiceHold += dt;
+        }else{
+            aftermathVoiceHold = 0;
+        }
+
+        aftermathTime += aftermathVoiceHold > 10
+            ? dt
+            : voiceStep;
 
         persistentShock(dt);
 
@@ -1750,7 +1766,7 @@ export function createChristmasEveMemory({
 
 
     function updateClimax(dt){
-        climaxTime+=dt;
+        climaxTime+=avaniStep('confront',climaxTime,dt,[5,12,25,30]);
 
         if(climaxTime<3)return;
         updateShock(dt);
@@ -2197,7 +2213,7 @@ export function createChristmasEveMemory({
         camera.lookAt(-2.15,5.15,-4.65);
 
 
-        diaryTime+=dt;
+        diaryTime += avaniStep('confront', diaryTime, dt, [14, 23]);
         avani.setSpeaking(
             (diaryTime>=9 && diaryTime<14) ||
             (diaryTime>=20 && diaryTime<23)
@@ -2491,7 +2507,7 @@ export function createChristmasEveMemory({
 
 
         if(stage==='arrival'){
-            if(elapsed>2.5)
+            if(elapsed>2.5 && !avaniBusy('confront'))
                 startConfrontation();
             return;
         }
@@ -2657,7 +2673,7 @@ export function createChristmasEveMemory({
         }
 
         if(stage==='door'){
-            if(elapsed>4)subtitle.textContent='';
+            if(elapsed>4 && !avaniBusy('confront'))subtitle.textContent='';
             player.update(dt);
             handRig.position.set(.28,-.38,-.48);
             handRig.rotation.z=-.22;
@@ -2668,7 +2684,7 @@ export function createChristmasEveMemory({
 
             if(tara)tara.visible=true;
 
-            if(exterior.isOpen()&&tara){
+            if(exterior.isOpen()&&tara&&!avaniBusy('confront')){
                 stage='arrival';
                 elapsed=0;
                 player.resetMovement();

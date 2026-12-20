@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import { createHugPose } from './hug-pose.js';
 import { createMemoryAudio } from './memory-audio.js';
 import { buildUpstairs } from './upstairs.js';
@@ -110,6 +111,7 @@ export function createKabirMemory(renderer, camera){
 
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'kabir');
 
     subtitle.style.cssText=`
         position:fixed;
@@ -547,7 +549,7 @@ export function createKabirMemory(renderer, camera){
 
         if(!active)return false;
 
-        elapsed+=Math.min(dt,.05);
+        elapsed += avaniStep('kabir', elapsed, Math.min(dt,.05), [18, 25.5, 28, 38]);
 
         const t=elapsed;
         memoryAudio.update(t);

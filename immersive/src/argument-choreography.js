@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createArgumentChoreography(cast,camera){
@@ -21,7 +22,8 @@ export function createArgumentChoreography(cast,camera){
         ['Kabir',"You had everything. She loved you, and you still managed to hurt her.",5],
         ['Dev',"And what? You think she would've been happier with you?",4.5],
         ['Kabir',"At least I wouldn't have treated her the way you did.",4],
-        ['Dev',"Stop acting like you knew everything about us.",4]
+        ['Dev',"Stop acting like you knew everything about us.",4],
+        ['Avani',"What are they talking about?",3]
     ];
 
     
@@ -49,6 +51,7 @@ export function createArgumentChoreography(cast,camera){
     ];
 
     const subtitle=document.createElement('div');
+    watchAvani(subtitle,'argument');
 
     subtitle.id='downstairs-argument-subtitle';
 
@@ -184,7 +187,7 @@ export function createArgumentChoreography(cast,camera){
 
         elapsed+=dt;
 
-        if(elapsed>=line[2]){
+        if(elapsed>=line[2] && !avaniBusy('argument')){
             elapsed=0;
             index++;
         }
@@ -472,7 +475,7 @@ export function createArgumentChoreography(cast,camera){
 
                 elapsed+=dt;
 
-                if(elapsed>=line[2]){
+                if(elapsed>=line[2] && !avaniBusy('argument')){
                     elapsed=0;
                     index++;
                 }

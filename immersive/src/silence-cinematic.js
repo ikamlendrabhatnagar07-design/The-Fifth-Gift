@@ -1,3 +1,4 @@
+import { avaniPlay, avaniStep, stopAvani } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createSilenceCinematic({
@@ -7,7 +8,7 @@ export function createSilenceCinematic({
     view.layers.enable(1);
 
     let active = false;
-    let startedAt = 0;
+    let startedAt = 0, storyTime = 0;
     let onComplete;
 
     const music = new Audio(
@@ -15,7 +16,7 @@ export function createSilenceCinematic({
     );
 
     const voice = new Audio(
-        '/assets/original/silence-avani.m4a'
+        new URL('./audio/voices/avani/silence-avani.wav',import.meta.url).href
     );
 
     music.volume = .12;
@@ -65,6 +66,7 @@ export function createSilenceCinematic({
 
         active = true;
         startedAt = performance.now();
+        storyTime=0;
         onComplete = callback;
 
         player.resetMovement();
@@ -82,14 +84,19 @@ export function createSilenceCinematic({
         music.currentTime = 0;
         music.play().catch(()=>{});
 
+        subtitle.textContent="I'm sorry, Tara.";
         voice.currentTime = 0;
-        voice.play().catch(()=>{});
+        avaniPlay('silence','silence-avani.wav',voice);
     }
 
     function update(dt) {
         if(!active) return camera;
 
-        const t = (performance.now()-startedAt)/1000;
+        const now=performance.now();
+        const delta=Math.min(.15,Math.max(0,(now-startedAt)/1000));
+        startedAt=now;
+        storyTime+=avaniStep('silence',storyTime,delta,[12]);
+        const t=storyTime;
 
         const p = THREE.MathUtils.smoothstep(
             t,0,12
@@ -136,6 +143,7 @@ export function createSilenceCinematic({
 
         active=false;
         music.pause();
+        stopAvani('silence');
         voice.pause();
 
         overlay.style.display='none';

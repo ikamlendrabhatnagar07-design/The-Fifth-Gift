@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createPostDiaryCinematic(
@@ -86,6 +87,7 @@ export function createPostDiaryCinematic(
     const subtitle = overlay.querySelector(
         '.argument-subtitle'
     );
+    watchAvani(subtitle,'argument');
 
     const lines = [
         [8, 11, "Kabir: Don't pretend you cared about her."],
@@ -146,7 +148,7 @@ export function createPostDiaryCinematic(
     function update(dt) {
         if (!active) return camera;
 
-        elapsed += Math.min(dt, .05);
+        elapsed += avaniStep('argument', elapsed, Math.min(dt, .05), [9]);
 
         if(elapsed >= 2 && !tearsStarted){
 

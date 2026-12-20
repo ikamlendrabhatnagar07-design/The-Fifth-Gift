@@ -1,3 +1,5 @@
+// TFG celebration preview and cake fix v1
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createCelebration({camera,player,cast,scene,avani,sound}) {
@@ -47,6 +49,14 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         e.preventDefault();
         e.stopImmediatePropagation();
 
+        sitForChristmas();
+    },true);
+
+    let previewSeat=false;
+    function sitForChristmas(){
+        const door=scene.getObjectByName('Vintage refrigerator')?.userData.celebration;
+        door?.open(false);
+        door?.reserve(true);
         beforeDinner=camera.position.clone();
         seated=true;
         prompt.hidden=true;
@@ -59,7 +69,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         subtitle.hidden=true;
 
         setStage('christmasDialogue','Celebrate Christmas');
-    },true);
+    }
 
     let currentSpeaker=null;
     let devWalking=false;
@@ -128,7 +138,13 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
             );
 
             cinematicCamera.aspect=camera.aspect;
-            cinematicCamera.fov=58;
+            if(stage==='openingFridge'){
+                cinematicCamera.position.set(-4.36,1.17,3.43);
+                cinematicCamera.lookAt(-5.35,.91,2.96);
+                cinematicCamera.fov=46;
+            }else{
+                cinematicCamera.fov=58;
+            }
             cinematicCamera.updateProjectionMatrix();
 
             return cinematicCamera;
@@ -421,6 +437,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         subtitle.textContent=full;
         subtitle.hidden=false;
 
+        avaniLine('celebration',name,line);
         const all=name==='Everyone';
 
         cast.playKabir(
@@ -606,7 +623,8 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         if(stage==='inactive' ||
            !player.controls.isLocked)return;
 
-        timer+=dt;
+        timer += stage==='christmasDialogue' ? avaniStep('celebration',timer,dt,[7.5])
+            : stage==='gathering' ? avaniStep('celebration',timer,dt,[4.5]) : dt;
         updateNaturalGaze(dt);
         // Cinematic camera replaces automatic head tracking.
         updateDevWalk(dt);
@@ -636,7 +654,12 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
                 cast.controlIsha(true);
                 isha.position.set(-3.95,.02,3.65);
                 isha.rotation.y=-Math.PI/2;
-                setStage('waitingForSeat','Celebrate Christmas');
+                if(previewSeat){
+                    previewSeat=false;
+                    sitForChristmas();
+                }else{
+                    setStage('waitingForSeat','Celebrate Christmas');
+                }
                 break;
 
             case 'waitingForSeat':
@@ -679,12 +702,15 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
                 cast.controlIsha(true);
 
                 setStage('walkingToFridge','Celebrate Christmas');
+                startDevWalk();
                 break;
 
             case 'walkingToFridge':
-                if(!devWalking && !devSeated &&
-                   timer<.15)startDevWalk();
                 if(walk(dt)){
+                    if(!devWalking && !devSeated){
+                        cast.seatDev();
+                        devSeated=true;
+                    }
                     isha.rotation.y=-Math.PI/2;
                     fridge.reserve(true);
                     fridge.open(true);
@@ -694,7 +720,7 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
                 break;
 
             case 'openingFridge':
-                if(timer>1.4){
+                if(timer>2){
                     fridge.takeCake(isha);
                     setStage('holdingCake',
                         'Celebrate Christmas');
@@ -788,6 +814,15 @@ export function createCelebration({camera,player,cast,scene,avani,sound}) {
         begin,
         getCamera,
         update,
+        beginBeforeFridge(){
+            if(seated || stage!=='inactive')return;
+            camera.position.set(-1.5,1.7,3.1);
+            camera.lookAt(-3.45,1.04,1.65);
+            cast.clearAttention?.();
+            player.resetMovement();
+            previewSeat=true;
+            setStage('preparations','Celebrate Christmas');
+        },
         beginToast(){
             beforeDinner=new THREE.Vector3(-1.5,1.7,3.1);
             seated=true;ishaSeated=true;everyoneSeated=true;devSeated=true;devWalking=false;

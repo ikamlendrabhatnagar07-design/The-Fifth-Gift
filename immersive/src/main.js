@@ -1,3 +1,5 @@
+// TFG celebration preview and cake fix v1
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import {createHospitalSequence} from './hospital-sequence.js';
 import { createConfessionCinematic } from './confession-cinematic.js';
 import { createSilenceCinematic } from './silence-cinematic.js';
@@ -282,7 +284,10 @@ if (photoTest && !memoryTest && !endingsTest) {
 }
 
 const bedsideCheck = import.meta.env.DEV && new URLSearchParams(location.search).get('bedside') === '1';
-const dinnerTest=import.meta.env.DEV && new URLSearchParams(location.search).get('dinner')==='1';
+const beforeFridgePreview=import.meta.env.DEV &&
+    new URLSearchParams(location.search).get('celebration')==='1';
+const dinnerTest=beforeFridgePreview || (import.meta.env.DEV &&
+    new URLSearchParams(location.search).get('dinner')==='1');
 const cakePreview=import.meta.env.DEV && !dinnerTest && new URLSearchParams(location.search).get('cakeTest')==='1';
 const cafeResponses=[];
 let loadingDinner=false;
@@ -302,6 +307,10 @@ window.addEventListener('cafe-return',event=>{
 if(dinnerTest||cakePreview){
     start.textContent=dinnerTest?'START AT CHRISTMAS DINNER':'PREVIEW CAFÃƒâ€°';
     menu.querySelector('.controls').textContent='E to continue  Ã‚Â·  1 / 2 / 3 to choose';
+}
+if(beforeFridgePreview){
+    start.textContent='PLAY CELEBRATION';
+    menu.querySelector('.controls').textContent='Christmas dinner · Before Isha opens the fridge';
 }
 if (bedsideCheck) {
     start.textContent = 'TEST MEDICATION';
@@ -428,8 +437,27 @@ const affairMemory=createAffairMemory(renderer);
 
 window.addEventListener(
     'avani-realisation-complete',
-    ()=>affairMemory.begin()
+    ()=>{
+        pastChristmas.release();
+        affairMemory.begin();
+    }
 );
+
+if(import.meta.env.DEV &&
+    new URLSearchParams(location.search).has('reflectionTest')){
+
+    start.textContent='PREVIEW AVANI REFLECTION';
+
+    start.addEventListener('click',event=>{
+        event.stopImmediatePropagation();
+        menu.hidden=true;
+        opening.pause();
+
+        window.dispatchEvent(
+            new Event('preview-avani-reflection')
+        );
+    },true);
+}
 
 const affairPreview=import.meta.env.DEV &&
     new URLSearchParams(location.search).has('affair');
@@ -1142,12 +1170,23 @@ start.addEventListener('click', () => {
                 menu.querySelector('.controls').textContent='Dinner assets did not load. Check the character and cake files.';
                 return;
             }
+            if(!player.controls.isLocked && performance.now()-since<1800){
+                requestAnimationFrame(startAtDinner);
+                return;
+            }
             loadingDinner=false;
-            if(!player.controls.isLocked){menu.hidden=false;return}
+            if(!player.controls.isLocked){
+                menu.hidden=false;
+                if(beforeFridgePreview)menu.querySelector('.controls').textContent='Click PLAY CELEBRATION to enable mouse control.';
+                return;
+            }
+            menu.hidden=true;
             if(dinnerTest){
                 for(const id of ['arrival','gift','scarf','memory'])storyEngine.advance(id);
                 storyEngine.collect('scarf');storyEngine.collect('photo');
-                christmasStarted=true;celebration.beginToast();
+                christmasStarted=true;
+                if(beforeFridgePreview)celebration.beginBeforeFridge();
+                else celebration.beginToast();
             }else{
                 cast.seatKabir();cast.seatDev();cast.seatIsha();tray.serveCake();
                 cakeMemory.begin();
@@ -1313,6 +1352,7 @@ let distressConversationTime=0;
 let distressConversationPlayed=false;
 
 const distressSubtitle=document.createElement('div');
+    watchAvani(distressSubtitle,'distress');
 
 distressSubtitle.style.cssText=`
     position:fixed;
@@ -1335,7 +1375,7 @@ function updateDistressConversation(dt){
 
     if(!player.controls.isLocked)return true;
 
-    distressConversationTime+=dt;
+    distressConversationTime += avaniStep('distress', distressConversationTime, dt, [13.5]);
     player.resetMovement();
 
     distressSubtitle.hidden=false;
@@ -1558,6 +1598,13 @@ renderer.setAnimationLoop((now) => {
 
     
 if(hospitalFinished){
+
+    // Keep the final bedroom and endings private.
+    for(const [name, character] of Object.entries(cast.characters)){
+        if(character && name.toLowerCase() !== 'avani'){
+            character.visible = false;
+        }
+    }
 
     epilogue.update(dt);
 

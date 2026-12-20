@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniAfter, avaniBusy } from './avani-voice.js';
 import { renderBurnedPage } from './burned-page-renderer.js';
 import { loadLeatherJournal } from './leather-journal.js';
 import * as THREE from 'three';
@@ -424,6 +425,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
     loadLeatherJournal(diary);
 
     const thought=document.createElement('div');
+    watchAvani(thought,'attic');
 
     thought.style.cssText=`
         position:fixed;
@@ -445,14 +447,14 @@ export function createBurnedDiary(attic,camera,player,sound,story){
 
     function say(text){
 
-        clearTimeout(thoughtTimer);
+        thoughtTimer?.();
 
         thought.textContent=text;
         thought.style.display='block';
 
-        thoughtTimer=setTimeout(()=>{
+        thoughtTimer=avaniAfter('attic',3500,()=>{
             thought.style.display='none';
-        },3500);
+        });
     }
 
     window.addEventListener('attic-kabir-left',()=>{
@@ -611,6 +613,7 @@ export function createBurnedDiary(attic,camera,player,sound,story){
 
     function interact(){
         if(!player.inAttic || phase!=='found')return false;
+        if(avaniBusy('attic'))return true;
 
         if(!inspected){
             if(!nearby())return false;

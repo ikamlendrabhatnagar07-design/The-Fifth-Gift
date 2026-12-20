@@ -171,13 +171,13 @@ export function createPanicEscape({
                 subtitle.textContent='';
             }else if(elapsed<5){
                 subtitle.textContent=
-                    'Avani: Am I going crazy?';
+                    '';
             }else if(elapsed<8){
                 subtitle.textContent=
-                    "Avani: What's happening to me?";
+                    '';
             }else if(elapsed<11){
                 subtitle.textContent=
-                    "Avani: I... I don't understand.";
+                    '';
             }else{
                 subtitle.textContent='';
             }

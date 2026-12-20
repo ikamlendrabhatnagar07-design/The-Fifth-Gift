@@ -1,3 +1,4 @@
+import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
 import * as THREE from 'three';
 
 export function createPostMedication({
@@ -69,7 +70,7 @@ export function createPostMedication({
         document.querySelector('#crosshair').hidden = true;
         document.querySelector('#interaction').hidden = true;
 
-        elapsed += dt;
+        elapsed += avaniStep('recovery', elapsed, dt, [13]);
         const t = elapsed;
 
         const recovery = smooth(t / 5);
@@ -111,11 +112,16 @@ export function createPostMedication({
 
         camera.lookAt(gaze);
 
-        subtitle.hidden = !(t >= 8 && t < 13);
-
-        subtitle.textContent =
-            'Avani: I feel a little better now. ' +
-            'I should probably go back downstairs.';
+        if (t >= 8 && t < 13) {
+            if (subtitle.hidden) {
+                const line = 'I feel a little better now. I should probably go back downstairs.';
+                subtitle.textContent='Avani: '+line;
+                subtitle.hidden=false;
+                avaniLine('recovery','Avani',line);
+            }
+        } else {
+            subtitle.hidden=true;
+        }
 
         if (t >= 17) {
             active = false;
