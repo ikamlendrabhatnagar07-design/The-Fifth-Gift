@@ -179,12 +179,14 @@ export function createWalkHome({renderer,player,cast,story,opening,sound,onRetur
         if(prevS<28&&p.s>=28&&signal<0){
             signal=time;audio.level('music',.095);
             subtitle('Tara','Now you can’t leave me behind.');
+            audio.play('tara',.52);
         }
         const since=signal>=0?time-signal:-1;
         // Let the player see Tara turn towards Avani as she speaks. A manual
         // camera change always takes priority for the rest of the walk.
         if(autoShot && signal>=0)front=since<3.65;
-        if(since>1.88&&u.caption.hidden===false){
+        if(since>2.48&&u.caption.hidden===false){
+            audio.stopLine('tara');
             u.caption.hidden=true;audio.play('laugh',.37,false,1,.81,-.18);audio.level('music',.23);
         }
         if(since>4.98)audio.level('laugh',0);

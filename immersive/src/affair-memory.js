@@ -3,6 +3,7 @@ import {
     avaniAfter as reflectionAfter
 } from './avani-voice.js';
 
+import { taraCaption, taraBusy, stopTara } from './tara-voice.js';
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
 import { watchVoice } from './voice-lines.js';
 import * as T from 'three';
@@ -705,6 +706,7 @@ export function createAffairMemory(renderer){
             });
         }else{
             caption.textContent=line.text;
+            taraCaption('affair', line.text);
         }
     }
 
@@ -929,7 +931,7 @@ export function createAffairMemory(renderer){
 
         renderer.render(world,camera);
 
-        if(!waiting&&line&&hotelAge>=line.duration && !avaniBusy('affair')){
+        if(!waiting&&line&&hotelAge>=line.duration && !avaniBusy('affair') && !taraBusy('affair')){
             hotelStep++;
             showHotelStep();
         }
@@ -937,6 +939,7 @@ export function createAffairMemory(renderer){
 
     /* ---------- lifecycle ---------- */
     function finish(reflectionOnly=false){
+        stopTara('affair');
         if(finished)return;
         finished=true;
         overlay.style.opacity=1;
@@ -1178,6 +1181,7 @@ export function createAffairMemory(renderer){
     }
 
     function release(){
+        stopTara('affair');
         active=false;
         music.pause();
         for(const el of layers) el.style.display='none';

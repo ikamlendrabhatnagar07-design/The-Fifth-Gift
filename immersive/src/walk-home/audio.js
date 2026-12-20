@@ -2,7 +2,7 @@ import isha from './scene/isha.mp3?url';
 import wind from './scene/winter-wind.mp3?url';
 import music from './scene/music.mp3?url';
 import laugh from './scene/childhood-laugh.mp3?url';
-import tara from './scene/childhood-voice.mp3?url';
+import tara from '../audio/voices/tara/tara-walk-behind.mp3?url';
 import kabir from './scene/return-voice.mp3?url';
 
 // Decode only local assets. The Web Audio clock pauses with pointer lock.
@@ -40,7 +40,7 @@ export function createWalkAudio(){
         if(!buf||!playing||tracks.get(key)!==marker)return;
         const src=ctx.createBufferSource(),amp=ctx.createGain();
         src.buffer=buf;src.loop=loop;src.playbackRate.value=rate;src.connect(amp);
-        amp.gain.value=['isha','tara','kabir'].includes(name)?0:amount;
+        amp.gain.value=['isha','kabir'].includes(name)?0:amount;
         if(panning&&ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=panning;amp.connect(pan);pan.connect(vol)}
         else amp.connect(vol);
         tracks.set(key,{src,amp});
@@ -51,12 +51,17 @@ export function createWalkAudio(){
         for(const {src} of tracks.values())if(src)src.stop();
         tracks.clear();playing=false;
     }
-    return {prime,play,stop,
+    function stopLine(name){
+        const track=tracks.get(name);
+        tracks.delete(name);
+        track?.src?.stop();
+    }
+    return {prime,play,stop,stopLine,
         start(){stop();prime();playing=true;gain(1);play('isha',.89)},
         get muted(){return muted},
         mute(){muted=!muted;gain(1)},
         pause(){if(ctx)ctx.suspend().catch(()=>{})},resume(){if(ctx)ctx.resume().catch(()=>{})},
-        level(name,amount){if(['isha','tara','kabir'].includes(name))amount=0;const amp=tracks.get(name)?.amp;if(amp)amp.gain.setTargetAtTime(amount,ctx.currentTime,.072)},
+        level(name,amount){if(['isha','kabir'].includes(name))amount=0;const amp=tracks.get(name)?.amp;if(amp)amp.gain.setTargetAtTime(amount,ctx.currentTime,.072)},
         step(i,wood){play(wood?'wood':'snow',i?.38:.30,false,(i?1:.94)+.07*Math.random(),0,i?.25:-.34)}
     };
 }
