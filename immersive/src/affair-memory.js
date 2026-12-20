@@ -4,6 +4,7 @@ import {
 } from './avani-voice.js';
 
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -62,6 +63,7 @@ export function createAffairMemory(renderer){
          text-shadow:0 2px 8px black;opacity:0;`,'255'
     );
     watchAvani(caption,'affair');
+    watchVoice(caption, false);
     const hint=layer(
         `bottom:3%;right:3%;color:#eee4da;opacity:.35;
          font:12px system-ui,sans-serif;letter-spacing:.08em;`,'255'

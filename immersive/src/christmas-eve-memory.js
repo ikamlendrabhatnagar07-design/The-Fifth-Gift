@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep, avaniBusy } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import taraFile from './characters/tara-animated.glb?url';
@@ -30,6 +31,7 @@ export function createChristmasEveMemory({
         pointer-events:none;display:none;
     `;
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
 
     const board=scene.getObjectByName(

@@ -1,5 +1,6 @@
 // TFG celebration preview and cake fix v1
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import {createHospitalSequence} from './hospital-sequence.js';
 import { createConfessionCinematic } from './confession-cinematic.js';
 import { createSilenceCinematic } from './silence-cinematic.js';
@@ -1369,6 +1370,7 @@ distressSubtitle.style.cssText=`
 
 distressSubtitle.hidden=true;
 document.body.appendChild(distressSubtitle);
+    watchVoice(distressSubtitle, false);
 
 function updateDistressConversation(dt){
     if(distressConversationPlayed)return false;

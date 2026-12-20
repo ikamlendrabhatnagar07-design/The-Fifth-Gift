@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 
 export function createArgumentChoreography(cast,camera){
@@ -69,6 +70,7 @@ export function createArgumentChoreography(cast,camera){
     `;
 
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
     const objective=document.querySelector('#objective');
 

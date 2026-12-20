@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniStep } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import { createHugPose } from './hug-pose.js';
 import { createMemoryAudio } from './memory-audio.js';
 import { buildUpstairs } from './upstairs.js';
@@ -127,6 +128,7 @@ export function createKabirMemory(renderer, camera){
     `;
 
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
     const veil=document.createElement('div');
 

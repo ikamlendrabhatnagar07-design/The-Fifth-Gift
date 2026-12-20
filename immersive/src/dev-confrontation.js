@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 import { LAYOUT } from './layout-config.js';
 
@@ -64,6 +65,7 @@ export function createDevConfrontation({
     `;
 
     document.body.appendChild(subtitle);
+    watchVoice(subtitle, false);
 
     const lines=[
         ['Dev',"Avani! Are you okay? What happened?!",4],

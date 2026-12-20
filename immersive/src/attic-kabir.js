@@ -1,4 +1,5 @@
 import { avaniLine, watchAvani, watchAvaniOnce, avaniBusy } from './avani-voice.js';
+import { watchVoice } from './voice-lines.js';
 import * as THREE from 'three';
 import { ATTIC_HATCH as H } from './attic-layout.js';
 
@@ -43,6 +44,7 @@ export function createAtticKabir(camera,player,cast,investigation,hatch,sound){
     `;
 
     document.body.appendChild(panel);
+    watchVoice(panel, true);
 
     function change(next){
         phase=next;
