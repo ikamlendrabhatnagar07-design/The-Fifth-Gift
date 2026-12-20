@@ -11,7 +11,7 @@ export function createOpening() {
     music.volume = 0.12;
     music.loop = true;
     const avaniNarration=new Audio(new URL('./audio/voices/avani/opening.wav',import.meta.url).href);
-    avaniNarration.volume=.85;
+    avaniNarration.volume=1.0;
 
     const story = window.GIFT_STORY.scenes.gift;
 

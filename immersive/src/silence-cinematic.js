@@ -20,7 +20,7 @@ export function createSilenceCinematic({
     );
 
     music.volume = .12;
-    voice.volume = .85;
+    voice.volume = 1.0;
 
     const overlay = document.createElement('div');
 

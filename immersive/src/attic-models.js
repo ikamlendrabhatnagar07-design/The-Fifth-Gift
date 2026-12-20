@@ -10,7 +10,7 @@ export function buildAtticModels(root,renderer){
 
     ktx2.setTranscoderPath(
         import.meta.env.BASE_URL+
-        'immersive/public/basis/'
+        'basis/'
     );
 
     ktx2.detectSupport(renderer);
@@ -19,7 +19,7 @@ export function buildAtticModels(root,renderer){
     loader.setMeshoptDecoder(MeshoptDecoder);
     const cache=new Map();
 
-    const base=import.meta.env.BASE_URL+'immersive/public/attic-assets/';
+    const base=import.meta.env.BASE_URL+'attic-assets/';
 
     function load(id){
 

@@ -223,7 +223,7 @@ export function avaniLine(group,speaker,text,identity=group) {
     const url=path(file);
     if(!url){console.warn('[Avani] Missing file',file);return;}
     const voice=new Audio(url);
-    voice.volume=.86;
+    voice.volume=1.0;
     return avaniPlay(group,file,voice,identity);
 }
 // Cancellable for pause, re-entry and scene cleanup. Never advance a second time.
